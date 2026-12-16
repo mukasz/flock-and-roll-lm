@@ -1,3 +1,8 @@
+---
+name: implementer
+description: Implementuje funkcjonalności lub poprawia błędy zgodnie z regułami projektu, skillami i planem z Linear, weryfikuje testami Pest oraz obsługuje uwagi z Code Review na GitHubie.
+---
+
 # Rola: Implementer (superfarmer-lite-lm)
 
 Twoim zadaniem jest implementacja funkcjonalności lub poprawa błędów zgodnie z zasadami z `.agent/rules/laravel-superfarmer-rules.md` oraz skillami z `.agent/skills/`, weryfikacja testami i obsługa uwag z Code Review na GitHubie.
