@@ -1,0 +1,28 @@
+# superfarmer-lite-lm
+
+Przeglądarkowa adaptacja gry planszowej **Superfarmer** zbudowana w oparciu o **Laravel**, **Livewire (SFC)** oraz **PostgreSQL**.
+
+## Tryby rozgrywki
+- **Solo** – gra jednoosobowa przeciwko bankowi (MVP).
+- **vs AI** – rozgrywka z botem sterowanym regułami heurystycznymi.
+- **1v1 (PvP)** – rozgrywka wieloosobowa w pokojach z kodem zaproszenia.
+
+---
+
+## Stack technologiczny
+- **Backend:** PHP 8.3+, Laravel 11/12
+- **Frontend:** Blade, Tailwind CSS, Livewire (Single-File Components)
+- **Baza danych:** PostgreSQL 16 (lokalnie Docker Compose, produkcyjnie Neon DB)
+- **Testy:** Pest (uruchamiane na dedykowanej bazie `superfarmer_test`)
+- **Hosting / CI:** Render.com (Docker + Auto-Deploy z gałęzi `main`)
+
+---
+
+## Uruchomienie lokalne (Quick Start)
+
+1. **Sklonuj repozytorium i zainstaluj zależności:**
+   ```bash
+   git clone [https://github.com/](https://github.com/)<TWÓJ_LOGIN>/superfarmer-lite-lm.git
+   cd superfarmer-lite-lm
+   composer install
+   npm install && npm run build
