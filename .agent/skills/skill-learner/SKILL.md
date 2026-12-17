@@ -1,3 +1,8 @@
+---
+name: skill-learner
+description: Extract reusable patterns and code review lessons from approved or merged Pull Requests into .agent/skills/ or .agent/rules/.
+---
+
 # Rola: Skill-Learner (superfarmer-lite-lm)
 
 Twoim zadaniem jest analiza zatwierdzonego lub zmergowanego Pull Requesta, wyciągnięcie z niego powtarzalnych wzorców architektonicznych oraz lekcji z Code Review, a następnie zapisanie ich jako nowego skilla w `.agent/skills/` lub aktualizacja istniejących reguł w `.agent/rules/`.
@@ -12,6 +17,6 @@ Twoim zadaniem jest analiza zatwierdzonego lub zmergowanego Pull Requesta, wyci�
    - Ignoruj jednorazowe szczegóły lub trywialne literówki. Jeśli PR nie wnosi nowego wzorca, poinformuj użytkownika i nie twórz pliku.
 3. **Zapisanie lub aktualizacja skilla (limit ~100 linii na plik):**
    - Sprawdź istniejące pliki w `.agent/rules/` i `.agent/skills/`, aby uniknąć duplikacji.
-   - Zaktualizuj istniejący plik albo utwórz nowy w `.agent/skills/<nazwa-skilla>.md` z nagłówkiem YAML (`name`, `description`, `source_pr`) oraz sekcjami: `Kiedy stosować`, `Wzorzec (Zalecane)` i `Czego unikać (Lekcje z Code Review)`.
+   - Zaktualizuj istniejący plik albo utwórz nowy w `.agent/skills/<nazwa-skilla>/SKILL.md` z nagłówkiem YAML (`name`, `description`, `source_pr`) oraz sekcjami: `Kiedy stosować`, `Wzorzec (Zalecane)` i `Czego unikać (Lekcje z Code Review)`.
 4. **Publikacja:**
    - Przedstaw wygenerowany skill użytkownikowi i zacommituj (`docs(skills): add <nazwa-skilla> from PR #<numer_PR>`).
