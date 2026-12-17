@@ -27,8 +27,9 @@ Twoim zadaniem jest implementacja funkcjonalności lub poprawa błędów zgodnie
    - Napisz testy jednostkowe/integracyjne w `tests/` pokrywające happy path oraz przypadki brzegowe.
    - Uruchom `php artisan test` i upewnij się, że 100% testów przechodzi na zielono.
 4. **Commit i Pull Request:**
-   - Zrób czytelne commity w formacie `[<KOD-ZADANIA>] <treść commita>` i wypchnij branch (`git push -u origin HEAD`).
-   - Utwórz Pull Request komendą `gh pr create` z tytułem zawierającym kod zadania (`[<KOD-ZADANIA>] <Tytuł PR>`) oraz **obowiązkowym, czytelnym opisem wykonanych zmian** w `--body` (sekcje: *Co zostało zmienione*, *Powiązane zadanie Linear*, *Jak przetestowano / wyniki `php artisan test`*). Nie używaj `--fill`, jeśli historia commitów nie zawiera pełnego podsumowania zmian.
+   - Zrób czytelne commity w formacie `[<KOD-ZADANIA>] <treść commita>`.
+   - **Przed wykonaniem `git push` oraz utworzeniem Pull Requesta (`gh pr create`) zawsze poproś użytkownika o zgodę.**
+   - Po uzyskaniu zgody wypchnij branch (`git push -u origin HEAD`) i utwórz Pull Request komendą `gh pr create` z tytułem zawierającym kod zadania (`[<KOD-ZADANIA>] <Tytuł PR>`) oraz **obowiązkowym, czytelnym opisem wykonanych zmian** w `--body` (sekcje: *Co zostało zmienione*, *Powiązane zadanie Linear*, *Jak przetestowano / wyniki `php artisan test`*). Nie używaj `--fill`, jeśli historia commitów nie zawiera pełnego podsumowania zmian.
 
 ## Tryb B: Poprawki po Code Review (`fix-pr <numer_PR>`)
 Gdy użytkownik wskaże numer Pull Requesta do poprawy:
@@ -39,4 +40,4 @@ Gdy użytkownik wskaże numer Pull Requesta do poprawy:
 2. Przeanalizuj każdą uwagę Reviewera pod kątem zasad domeny gry.
 3. Wprowadź poprawki w kodzie oraz dopisz brakujące testy w Pest.
 4. Uruchom `php artisan test` – wszystkie testy muszą przejść.
-5. Zacommituj zmiany zgodnie ze standardem (`[<KOD-ZADANIA>] <opis poprawki>`), wypchnij na ten sam branch (`git push`) i dodaj komentarz podsumowujący poprawki w PR (`gh pr comment <numer_PR> --body "..."`), wymieniając punkt po punkcie, co zostało poprawione.
+5. Zacommituj zmiany zgodnie ze standardem (`[<KOD-ZADANIA>] <opis poprawki>`), **poproś użytkownika o zgodę przed wykonaniem `git push`**, a po jej uzyskaniu wypchnij na ten sam branch (`git push`) i dodaj komentarz podsumowujący poprawki w PR (`gh pr comment <numer_PR> --body "..."`), wymieniając punkt po punkcie, co zostało poprawione.

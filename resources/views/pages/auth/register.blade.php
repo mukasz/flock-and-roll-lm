@@ -54,6 +54,17 @@
                 viewable
             />
 
+            <!-- Registration Key -->
+            <flux:input
+                name="registration_key"
+                :label="__('Klucz rejestracji (UUID)')"
+                :value="old('registration_key')"
+                type="text"
+                required
+                autocomplete="off"
+                placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+            />
+
             <div class="flex items-center justify-end">
                 <flux:button type="submit" variant="primary" class="w-full" data-test="register-user-button">
                     {{ __('Create account') }}

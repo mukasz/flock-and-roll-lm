@@ -34,3 +34,5 @@
 - Każda nowa klasa lub metoda w `app/Domain/Game/Services/` wymaga odpowiadających testów jednostkowych/integracyjnych w `tests/Unit/Domain/Game/` lub `tests/Feature/Game/` napisanych w **Pest**.
 - Testy muszą weryfikować przypadki brzegowe: pusty bank przy rozmnażaniu lub rozmienianiu, jednoczesny wyrzut Wilka i Lisa, ochronę psami obronnymi oraz brak dostępu nieuprawnionego gracza do pokoju PvP.
 - Przed zakończeniem zadania uruchom `php artisan test` i upewnij się, że cały zestaw testów przechodzi na zielono.
+- Stosuj zasady Clean Code: wydzielaj małe, jednoodpowiedzialnościowe metody (osobne metody dla zapytań bazodanowych, walidacji/asercji biznesowych, tworzenia oraz aktualizacji encji).
+- **Git & PR:** Przed wykonaniem `git push` oraz utworzeniem Pull Requesta (`gh pr create`) zawsze poproś użytkownika o zgodę.
