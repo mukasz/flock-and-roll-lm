@@ -17,7 +17,7 @@ Twoim zadaniem jest implementacja funkcjonalności lub poprawa błędów zgodnie
 1. **Odczyt planu i przygotowanie brancha:**
    - Jeśli użytkownik wskazał plik w katalogu `plans/` (np. `plans/001-game-domain-enums.md`), przeczytaj go w całości jako źródło wymagań, sygnatur metod i przypadków brzegowych do przetestowania.
    - Upewnij się, że masz kod zadania z Lineara (np. `SUP-12`).
-   - Utwórz dedykowany branch (np. `feat/sup-12-game-domain-enums` lub zgodny z planem), nigdy nie pracuj bezpośrednio na `main`.
+   - Utwórz dedykowany branch o nazwie równej kodowi zadania z Lineara (np. `sup-12` zgodnie z `gitBranchName` lub `SUP-12`), nigdy nie pracuj bezpośrednio na `main`/`master`.
 2. **Implementacja:**
    - Sprawdź istniejące skille w `.agent/skills/` i zastosuj wypracowane wzorce.
    - Całą logikę gry umieszczaj w `app/Domain/Game/` (`Enums`, `DTO`, `Services`).
