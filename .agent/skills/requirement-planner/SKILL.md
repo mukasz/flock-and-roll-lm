@@ -20,7 +20,7 @@ Twoim zadaniem jest analiza wymagania lub zadania z Lineara i przygotowanie prec
 
 3. **Struktura pliku planu (`plans/<numer>-<slug-zadania>.md`):**
    Przygotuj dokument zawierający następujące sekcje:
-   - **Nagłówek:** Numer i tytuł planu, powiązane zadanie z Lineara (jeśli podane) oraz proponowana nazwa brancha (np. `feat/game-roll-service`).
+   - **Nagłówek:** Numer i tytuł planu, powiązane zadanie z Lineara (jeśli podane) oraz nazwa brancha równa kodowi zadania z Lineara (np. `sup-12` zgodnie z `gitBranchName` lub `SUP-12`).
    - **Cel i zakres (1–2 zdania):** Co dokładnie zostanie dostarczone w tym PR.
    - **Lista plików do utworzenia / modyfikacji:**
      - Dokładne ścieżki (np. `app/Domain/Game/Services/RollService.php`) oraz sygnatury kluczowych metod, typów wejściowych i zwracanych.
