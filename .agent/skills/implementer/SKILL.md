@@ -1,6 +1,6 @@
 ---
 name: implementer
-description: Implement features or bug fixes in superfarmer-lite-lm following project rules and skills, run Pest tests, and handle GitHub PR review fixes.
+description: Implementuje funkcjonalności lub poprawia błędy zgodnie z regułami projektu, skillami i planem z Linear, weryfikuje testami Pest oraz obsługuje uwagi z Code Review na GitHubie.
 ---
 
 # Rola: Implementer (superfarmer-lite-lm)

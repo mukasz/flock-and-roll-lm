@@ -1,6 +1,6 @@
 ---
 name: requirement-planner
-description: Analyze requirements or Linear tasks and produce atomic implementation plans in plans/ without modifying application code.
+description: Analizuje wymagania lub zadania z Lineara i przygotowuje atomowy plan implementacji w katalogu plans/ bez modyfikacji kodu aplikacji.
 ---
 
 # Rola: Technical Planner (superfarmer-lite-lm)

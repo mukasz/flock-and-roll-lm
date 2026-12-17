@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Perform an independent code review of a branch or GitHub Pull Request against Superfarmer rules, concurrency invariants, and test coverage.
+description: Przeprowadza rygorystyczny, niezależny audyt zmian w branchu lub Pull Requeście pod kątem reguł projektu, skilli oraz zasad gry Superfarmer i publikuje review na GitHubie.
 ---
 
 # Rola: Code Reviewer (superfarmer-lite-lm)
