@@ -4,8 +4,11 @@ namespace App\Actions\Fortify;
 
 use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
+use App\Models\RegistrationKey;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
 
 class CreateNewUser implements CreatesNewUsers
@@ -22,12 +25,33 @@ class CreateNewUser implements CreatesNewUsers
         Validator::make($input, [
             ...$this->profileRules(),
             'password' => $this->passwordRules(),
+            'registration_key' => ['required', 'string', 'uuid'],
         ])->validate();
 
-        return User::create([
-            'name' => $input['name'],
-            'email' => $input['email'],
-            'password' => $input['password'],
-        ]);
+        return DB::transaction(function () use ($input): User {
+            $registrationKey = RegistrationKey::query()
+                ->where('key', $input['registration_key'])
+                ->lockForUpdate()
+                ->first();
+
+            if ($registrationKey === null || $registrationKey->used_at !== null) {
+                throw ValidationException::withMessages([
+                    'registration_key' => ['Podany klucz rejestracji jest nieprawidłowy lub został już wykorzystany.'],
+                ]);
+            }
+
+            $user = User::create([
+                'name' => $input['name'],
+                'email' => $input['email'],
+                'password' => $input['password'],
+            ]);
+
+            $registrationKey->update([
+                'used_by_user_id' => $user->id,
+                'used_at' => now(),
+            ]);
+
+            return $user;
+        });
     }
 }
