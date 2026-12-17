@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Game\Actions\CreateGameAction;
 use App\Domain\Game\Enums\GameMode;
 use App\Domain\Game\Enums\GameResult;
 use App\Domain\Game\Enums\GameStatus;
@@ -9,6 +10,7 @@ use App\Models\Game;
 use App\Models\GamePlayer;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -162,6 +164,23 @@ class LobbyTest extends TestCase
 
         $this->assertSame(2, Game::query()->count());
         $this->assertSame(2, Game::query()->distinct('code')->count('code'));
+    }
+
+    public function test_create_game_action_retries_when_generated_code_collides(): void
+    {
+        $user = User::factory()->create();
+        Game::factory()->create(['code' => 'DUP123']);
+
+        Str::createRandomStringsUsingSequence(['DUP123', 'UNQ456']);
+
+        try {
+            $game = app(CreateGameAction::class)->execute($user);
+        } finally {
+            Str::createRandomStringsNormally();
+        }
+
+        $this->assertSame('UNQ456', $game->code);
+        $this->assertSame(1, GamePlayer::query()->where('game_id', $game->id)->count());
     }
 
     public function test_enums_provide_polish_labels(): void

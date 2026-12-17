@@ -7,42 +7,51 @@ use App\Domain\Game\Enums\GameResult;
 use App\Domain\Game\Enums\GameStatus;
 use App\Models\Game;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class CreateGameAction
 {
+    private const int MAX_CODE_ATTEMPTS = 5;
+
     /**
      * Create a new stubbed single-player game for the given user inside a transaction.
      */
     public function execute(User $user): Game
     {
-        return DB::transaction(function () use ($user): Game {
-            $game = Game::query()->create([
-                'code' => $this->generateUniqueCode(),
-                'mode' => GameMode::Single,
-                'status' => GameStatus::Abandoned,
-            ]);
+        for ($attempt = 1; $attempt <= self::MAX_CODE_ATTEMPTS; $attempt++) {
+            try {
+                return DB::transaction(function () use ($user): Game {
+                    $game = Game::query()->create([
+                        'code' => $this->generateCode(),
+                        'mode' => GameMode::Single,
+                        'status' => GameStatus::Abandoned,
+                    ]);
 
-            $game->players()->create([
-                'user_id' => $user->id,
-                'seat' => 1,
-                'result' => GameResult::Loss,
-            ]);
+                    $game->players()->create([
+                        'user_id' => $user->id,
+                        'seat' => 1,
+                        'result' => GameResult::Loss,
+                    ]);
 
-            return $game;
-        });
+                    return $game;
+                });
+            } catch (UniqueConstraintViolationException $exception) {
+                if ($attempt === self::MAX_CODE_ATTEMPTS) {
+                    throw $exception;
+                }
+            }
+        }
+
+        throw new \RuntimeException('Failed to generate a unique game code.');
     }
 
     /**
-     * Generate a unique 6-character alphanumeric game code.
+     * Generate a 6-character alphanumeric game code.
      */
-    private function generateUniqueCode(): string
+    private function generateCode(): string
     {
-        do {
-            $code = Str::upper(Str::random(6));
-        } while (Game::query()->where('code', $code)->exists());
-
-        return $code;
+        return Str::upper(Str::random(6));
     }
 }

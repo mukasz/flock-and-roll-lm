@@ -13,8 +13,8 @@ return new class extends Migration
     {
         Schema::create('game_players', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('game_id')->constrained('games')->cascadeOnDelete();
-            $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignId('game_id')->index()->constrained('games')->cascadeOnDelete();
+            $table->foreignId('user_id')->nullable()->index()->constrained('users')->nullOnDelete();
             $table->smallInteger('seat')->default(1);
             $table->string('result')->nullable();
             $table->timestamps();
