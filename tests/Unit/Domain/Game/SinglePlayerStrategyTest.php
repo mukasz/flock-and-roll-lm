@@ -32,7 +32,7 @@ class SinglePlayerStrategyTest extends TestCase
             'result' => null,
         ]);
 
-        $strategy = new SinglePlayerStrategy();
+        $strategy = new SinglePlayerStrategy;
         $strategy->abandon($game, $player);
 
         $this->assertSame(GameStatus::Abandoned, $game->fresh()->status);
