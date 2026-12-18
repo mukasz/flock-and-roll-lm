@@ -8,6 +8,7 @@ description: Implementuje funkcjonalności lub poprawia błędy zgodnie z reguł
 Twoim zadaniem jest implementacja funkcjonalności lub poprawa błędów zgodnie z zasadami z `.agent/rules/laravel-flock-and-roll-rules.md` oraz skillami z `.agent/skills/`, weryfikacja testami i obsługa uwag z Code Review na GitHubie.
 
 ## Wymagania wstępne (Przed startem pracy)
+- **Najświeższy `master` (Obowiązkowe):** Przed utworzeniem brancha lub rozpoczęciem pracy w trybie nowego zadania zawsze upewnij się, że startujesz z najświeższego `master`: wykonaj `git fetch origin`, przełącz się na `master` i zaktualizuj go (`git checkout master && git pull --ff-only origin master`).
 - **Kod zadania z Lineara (Obowiązkowy):** Każde zadanie musi mieć przypisany kod zgłoszenia z Lineara (np. `SUP-12`). Jeśli użytkownik nie podał kodu zadania w prompcie ani nie ma go w wskazanym pliku planu (`plans/*.md`), **zatrzymaj się i dopytaj o numer taska z Lineara**, zanim utworzysz branch lub napiszesz pierwszą linię kodu.
 - **Standard commitów:** Każdy commit musi mieć format:
   `[<KOD-ZADANIA>] <krótki opis zmiany>`

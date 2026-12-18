@@ -19,12 +19,12 @@ class HealthAndProxyTest extends TestCase
     {
         $response = $this->withHeaders([
             'X-Forwarded-Proto' => 'https',
-            'X-Forwarded-Host' => 'superfarmer.onrender.com',
+            'X-Forwarded-Host' => 'flock-and-roll.onrender.com',
         ])->get('/');
 
         $response->assertOk();
         $this->assertTrue(request()->isSecure());
-        $this->assertSame('https://superfarmer.onrender.com/lobby', url('/lobby'));
+        $this->assertSame('https://flock-and-roll.onrender.com/lobby', url('/lobby'));
     }
 
     public function test_forces_https_url_scheme_in_production_environment(): void
