@@ -5,7 +5,7 @@
 
 ## Cel i zakres
 
-Przygotowanie repozytorium `superfarmer-lite-lm` do produkcyjnego budowania i uruchamiania w kontenerze Docker (`php:8.4-fpm-alpine` + `nginx`) na platformie Render.com z bazą danych Neon (Serverless PostgreSQL). PR dostarcza multi-stage `Dockerfile`, `.dockerignore`, konfigurację Nginx i skrypt startowy `docker/entrypoint.sh`, deklaratywny Blueprint `render.yaml` oraz konfigurację zaufanych proxy i wymuszania HTTPS w Laravelu.
+Przygotowanie repozytorium `flock-and-roll-lm` do produkcyjnego budowania i uruchamiania w kontenerze Docker (`php:8.4-fpm-alpine` + `nginx`) na platformie Render.com z bazą danych Neon (Serverless PostgreSQL). PR dostarcza multi-stage `Dockerfile`, `.dockerignore`, konfigurację Nginx i skrypt startowy `docker/entrypoint.sh`, deklaratywny Blueprint `render.yaml` oraz konfigurację zaufanych proxy i wymuszania HTTPS w Laravelu.
 
 ## Lista plików do utworzenia / modyfikacji
 
@@ -53,7 +53,7 @@ Przygotowanie repozytorium `superfarmer-lite-lm` do produkcyjnego budowania i ur
 5. `render.yaml` (nowy)
    - Blueprint Render.com definiujący usługę `web`:
      - `type: web`
-     - `name: superfarmer-lite`
+     - `name: flock-and-roll-lm`
      - `runtime: docker`
      - `plan: free`
      - `region: frankfurt`
@@ -94,10 +94,10 @@ Przygotowanie repozytorium `superfarmer-lite-lm` do produkcyjnego budowania i ur
 Scenariusze do zaimplementowania w `tests/Feature/HealthAndProxyTest.php`:
 
 - [ ] `it('returns ok from the health check endpoint')` – żądanie `GET /up` zwraca status `200`.
-- [ ] `it('trusts forwarded proto headers from reverse proxy')` – żądanie `GET /` z nagłówkami `X-Forwarded-Proto: https` i `X-Forwarded-Host: superfarmer.onrender.com` rozpoznaje `$request->isSecure()` jako `true` oraz generuje adresy z `https://`.
+- [ ] `it('trusts forwarded proto headers from reverse proxy')` – żądanie `GET /` z nagłówkami `X-Forwarded-Proto: https` i `X-Forwarded-Host: flock-and-roll.onrender.com` rozpoznaje `$request->isSecure()` jako `true` oraz generuje adresy z `https://`.
 - [ ] `it('forces https url scheme in production environment')` – po wywołaniu `URL::forceScheme('https')` (lub symulacji `app()->isProduction()`), `url('/lobby')` oraz `route(...)` generują linki zaczynające się od `https://`.
 
 ### Weryfikacja infrastrukturalna (poza Pest)
-- [ ] `docker build -t superfarmer-lite .` buduje obraz bez błędów (zarówno etap `assets` z `vp build`, jak i etap `app` z PHP 8.4 + Nginx).
+- [ ] `docker build -t flock-and-roll-lm .` buduje obraz bez błędów (zarówno etap `assets` z `vp build`, jak i etap `app` z PHP 8.4 + Nginx).
 - [ ] Uruchomienie kontenera lokalnie z `PORT=10000` oraz zmiennymi PostgreSQL poprawnie przechodzi `entrypoint.sh` i odpowiada `200 OK` na `http://localhost:10000/up`.
 - [ ] `composer ci:check` (`config:clear`, `pint --parallel --test`, `phpstan analyse`, `php artisan test`) przechodzi w 100% na zielono.

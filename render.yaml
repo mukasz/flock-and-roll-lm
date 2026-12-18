@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: superfarmer-lite
+    name: flock-and-roll-lm
     runtime: docker
     plan: free
     region: frankfurt
