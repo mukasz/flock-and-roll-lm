@@ -3,8 +3,10 @@
 namespace App\Domain\Game\Strategies;
 
 use App\Domain\Game\Enums\GameMode;
+use App\Domain\Game\Enums\GameResult;
 use App\Domain\Game\Enums\GameStatus;
 use App\Models\Game;
+use App\Models\GamePlayer;
 use App\Models\User;
 
 class SinglePlayerStrategy implements GameModeStrategy
@@ -47,6 +49,20 @@ class SinglePlayerStrategy implements GameModeStrategy
             'seat' => 1,
             'is_ai' => false,
             'result' => null,
+        ]);
+    }
+
+    /**
+     * Mark the single-player game as abandoned and record a loss for the player.
+     */
+    public function abandon(Game $game, GamePlayer $player): void
+    {
+        $game->update([
+            'status' => GameStatus::Abandoned,
+        ]);
+
+        $player->update([
+            'result' => GameResult::Loss,
         ]);
     }
 }

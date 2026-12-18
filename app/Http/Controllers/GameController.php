@@ -2,10 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Game\Actions\AbandonGameAction;
 use App\Domain\Game\Actions\CreateGameAction;
+use App\Domain\Game\Exceptions\CannotAbandonGameException;
 use App\Http\Requests\StoreGameRequest;
+use App\Models\Game;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 class GameController extends Controller
 {
@@ -20,5 +24,26 @@ class GameController extends Controller
         $game = $action->execute($user, $request->gameMode());
 
         return redirect()->route('games.show', $game);
+    }
+
+    /**
+     * Abandon an active game and redirect to the lobby.
+     */
+    public function abandon(Request $request, Game $game, AbandonGameAction $action): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+
+        try {
+            $action->execute($game, $user);
+        } catch (CannotAbandonGameException $exception) {
+            return redirect()
+                ->route('games.show', $game)
+                ->with('error', $exception->getMessage());
+        }
+
+        return redirect()
+            ->route('lobby')
+            ->with('status', 'Gra została opuszczona.');
     }
 }
