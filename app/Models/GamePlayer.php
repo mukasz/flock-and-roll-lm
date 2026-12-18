@@ -15,13 +15,14 @@ use Illuminate\Support\Carbon;
  * @property int $game_id
  * @property int|null $user_id
  * @property int $seat
+ * @property bool $is_ai
  * @property GameResult|null $result
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Game $game
  * @property-read User|null $user
  */
-#[Fillable(['game_id', 'user_id', 'seat', 'result'])]
+#[Fillable(['game_id', 'user_id', 'seat', 'is_ai', 'result'])]
 class GamePlayer extends Model
 {
     /** @use HasFactory<GamePlayerFactory> */
@@ -36,6 +37,7 @@ class GamePlayer extends Model
     {
         return [
             'seat' => 'integer',
+            'is_ai' => 'boolean',
             'result' => GameResult::class,
         ];
     }
