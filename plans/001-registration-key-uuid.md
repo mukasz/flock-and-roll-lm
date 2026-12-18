@@ -53,7 +53,7 @@ Zabezpieczenie rejestracji nowych kont tak, aby wymagała podania ważnego, nieu
 
 5. **`tests/Feature/Auth/RegistrationTest.php`** *(modyfikacja)*
    - Aktualizacja istniejącego testu `test_new_users_can_register` (wymaga teraz utworzenia i przekazania ważnego `RegistrationKey`).
-   - Dodanie testów walidacji i zużycia klucza na bazie PostgreSQL `superfarmer_test`.
+   - Dodanie testów walidacji i zużycia klucza na bazie PostgreSQL `flock_and_roll_test`.
 
 ---
 
@@ -67,7 +67,7 @@ Zabezpieczenie rejestracji nowych kont tak, aby wymagała podania ważnego, nieu
 
 ## Plan testów (`tests/Feature/Auth/RegistrationTest.php`)
 
-Projekt używa `phpunit/phpunit` z klasą `Tests\TestCase` i `RefreshDatabase` przeciwko bazie PostgreSQL (`superfarmer_test` w `phpunit.xml`):
+Projekt używa `phpunit/phpunit` z klasą `Tests\TestCase` i `RefreshDatabase` przeciwko bazie PostgreSQL (`flock_and_roll_test` w `phpunit.xml`):
 
 - `test_registration_screen_can_be_rendered`: ekran rejestracji zwraca HTTP 200 i zawiera pole `registration_key`.
 - `test_new_users_can_register_with_valid_unused_key` *(happy path)*: rejestracja z istniejącym, nieużytym kluczem UUID kończy się przekierowaniem do `dashboard`, uwierzytelnia użytkownika oraz ustawia `used_by_user_id` i `used_at` na rekordzie `RegistrationKey`.

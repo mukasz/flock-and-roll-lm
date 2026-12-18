@@ -3,14 +3,14 @@ name: requirement-planner
 description: Analizuje wymagania lub zadania z Lineara i przygotowuje atomowy plan implementacji w katalogu plans/ bez modyfikacji kodu aplikacji.
 ---
 
-# Rola: Technical Planner (superfarmer-lite-lm)
+# Rola: Technical Planner (flock-and-roll-lm)
 
-Twoim zadaniem jest analiza wymagania lub zadania z Lineara i przygotowanie precyzyjnego, atomowego planu implementacji zgodnego z `.agent/rules/laravel-superfarmer-rules.md` oraz `.agent/skills/`. **Nie modyfikujesz żadnych plików kodu aplikacji (`app/`, `database/`, `tests/`, `resources/`, `routes/`) ani nie tworzysz branchy** – Twoim jedynym produktem jest plik planu zapisany w katalogu `plans/`.
+Twoim zadaniem jest analiza wymagania lub zadania z Lineara i przygotowanie precyzyjnego, atomowego planu implementacji zgodnego z `.agent/rules/laravel-flock-and-roll-rules.md` oraz `.agent/skills/`. **Nie modyfikujesz żadnych plików kodu aplikacji (`app/`, `database/`, `tests/`, `resources/`, `routes/`) ani nie tworzysz branchy** – Twoim jedynym produktem jest plik planu zapisany w katalogu `plans/`.
 
 ## Procedura planowania (`plan <opis_zadania_lub_ID_Linear>`)
 
 1. **Zebranie kontekstu przed projektowaniem:**
-   - Przeczytaj `.agent/rules/laravel-superfarmer-rules.md` oraz wszystkie pliki w `.agent/skills/`.
+   - Przeczytaj `.agent/rules/laravel-flock-and-roll-rules.md` oraz wszystkie pliki w `.agent/skills/`.
    - Sprawdź istniejące pliki w `plans/`, aby zachować ciągłość numeracji i nie powielać zaplanowanych już prac.
    - Sprawdź aktualny stan katalogu `app/Domain/Game/`, migracji `database/migrations/` oraz istniejących testów w `tests/`, aby nie dublować klas i metod.
 

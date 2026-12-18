@@ -1,11 +1,11 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: superfarmer-db
+    container_name: flock-and-roll-db
     restart: unless-stopped
     environment:
-      POSTGRES_DB: superfarmer
-      POSTGRES_USER: superfarmer
+      POSTGRES_DB: flock_and_roll
+      POSTGRES_USER: flock_and_roll
       POSTGRES_PASSWORD: secret
     ports:
       - "5432:5432"

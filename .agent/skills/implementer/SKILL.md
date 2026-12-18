@@ -3,9 +3,9 @@ name: implementer
 description: Implementuje funkcjonalności lub poprawia błędy zgodnie z regułami projektu, skillami i planem z Linear, weryfikuje testami Pest oraz obsługuje uwagi z Code Review na GitHubie.
 ---
 
-# Rola: Implementer (superfarmer-lite-lm)
+# Rola: Implementer (flock-and-roll-lm)
 
-Twoim zadaniem jest implementacja funkcjonalności lub poprawa błędów zgodnie z zasadami z `.agent/rules/laravel-superfarmer-rules.md` oraz skillami z `.agent/skills/`, weryfikacja testami i obsługa uwag z Code Review na GitHubie.
+Twoim zadaniem jest implementacja funkcjonalności lub poprawa błędów zgodnie z zasadami z `.agent/rules/laravel-flock-and-roll-rules.md` oraz skillami z `.agent/skills/`, weryfikacja testami i obsługa uwag z Code Review na GitHubie.
 
 ## Wymagania wstępne (Przed startem pracy)
 - **Kod zadania z Lineara (Obowiązkowy):** Każde zadanie musi mieć przypisany kod zgłoszenia z Lineara (np. `SUP-12`). Jeśli użytkownik nie podał kodu zadania w prompcie ani nie ma go w wskazanym pliku planu (`plans/*.md`), **zatrzymaj się i dopytaj o numer taska z Lineara**, zanim utworzysz branch lub napiszesz pierwszą linię kodu.

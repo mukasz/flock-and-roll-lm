@@ -1,9 +1,9 @@
-# Architektura i Konwencje Projektu – superfarmer-lite-lm
+# Architektura i Konwencje Projektu – flock-and-roll-lm
 
 ## 1. Stack Technologiczny i Środowisko
 - **Backend:** PHP 8.3+, Laravel 11/12.
 - **Frontend:** Blade + Tailwind CSS + **Livewire (Single-File Components / SFC)** do obsługi planszy gry oraz klasyczny SSR do pozostałych widoków (landing page, autoryzacja, lobby).
-- **Baza danych:** PostgreSQL 16 (lokalnie w Docker Compose, produkcyjnie Neon DB). Testy automatyczne uruchamiane są wyłącznie na PostgreSQL (`superfarmer_test`), nigdy na SQLite.
+- **Baza danych:** PostgreSQL 16 (lokalnie w Docker Compose, produkcyjnie Neon DB). Testy automatyczne uruchamiane są wyłącznie na PostgreSQL (`flock_and_roll_test`), nigdy na SQLite.
 - **Testy:** **Pest** (`php artisan test`).
 
 ## 2. Separacja Warstw (Domain-Driven Design Light)

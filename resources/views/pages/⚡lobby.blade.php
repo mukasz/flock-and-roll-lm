@@ -128,7 +128,7 @@ new #[Title('Lobby gier')] class extends Component {
         <form wire:submit="createGame" class="space-y-6">
             <div>
                 <flux:heading size="lg">Nowa gra</flux:heading>
-                <flux:subheading>Utwórz nową partię Superfarmer.</flux:subheading>
+                <flux:subheading>Utwórz nową partię Flock &amp; Roll.</flux:subheading>
             </div>
 
             <div class="flex justify-end">

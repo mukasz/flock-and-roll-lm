@@ -2,7 +2,7 @@
 
 - **Zadanie Linear:** [SUP-8](https://linear.app/superfarmer-lite-lm/issue/SUP-8/utworzenie-strony-lobby-lobby-oraz-modeli-game-i-gameplayer-vertical)
 - **Nazwa brancha:** `sup-8`
-- **Atomowość PR:** Zadanie stanowi spójne pionowe cięcie (vertical slice) — ~12 małych plików produkcyjnych (3 enumy, 2 migracje, 2 modele + rozszerzenie `User`, 2 fabryki, 1 akcja domenowa, 1 komponent Livewire SFC, wpis w `routes/web.php` oraz link w `sidebar.blade.php`) oraz testy. Mieści się w jednym czytelnym PR. *(Uwaga: w repozytorium zamiast `pestphp/pest` skonfigurowany jest `phpunit/phpunit` z `Tests\TestCase` i `RefreshDatabase` na bazie PostgreSQL `superfarmer_test`, podobnie jak w `DashboardTest` i `RegistrationTest`.)*
+- **Atomowość PR:** Zadanie stanowi spójne pionowe cięcie (vertical slice) — ~12 małych plików produkcyjnych (3 enumy, 2 migracje, 2 modele + rozszerzenie `User`, 2 fabryki, 1 akcja domenowa, 1 komponent Livewire SFC, wpis w `routes/web.php` oraz link w `sidebar.blade.php`) oraz testy. Mieści się w jednym czytelnym PR. *(Uwaga: w repozytorium zamiast `pestphp/pest` skonfigurowany jest `phpunit/phpunit` z `Tests\TestCase` i `RefreshDatabase` na bazie PostgreSQL `flock_and_roll_test`, podobnie jak w `DashboardTest` i `RegistrationTest`.)*
 
 ---
 
@@ -141,7 +141,7 @@ Dostarczenie działającego widoku `/lobby` dla zalogowanych użytkowników wraz
 
 ## Plan testów (`tests/Feature/LobbyTest.php`)
 
-Testy uruchamiane przeciwko bazie PostgreSQL `superfarmer_test` (`RefreshDatabase`):
+Testy uruchamiane przeciwko bazie PostgreSQL `flock_and_roll_test` (`RefreshDatabase`):
 
 - `test_guests_are_redirected_to_login_from_lobby` / `it('redirects unauthenticated users to login')`: niezalogowany użytkownik wchodzący na `/lobby` jest przekierowywany na `route('login')`.
 - `it('displays only games belonging to the authenticated user')`: zalogowany użytkownik widzi własne gry, a gry innych użytkowników nie są renderowane.
