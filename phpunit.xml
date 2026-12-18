@@ -26,8 +26,8 @@
         <env name="DB_CONNECTION" value="pgsql"/>
         <env name="DB_HOST" value="127.0.0.1"/>
         <env name="DB_PORT" value="5432"/>
-        <env name="DB_DATABASE" value="superfarmer_test"/>
-        <env name="DB_USERNAME" value="superfarmer"/>
+        <env name="DB_DATABASE" value="flock_and_roll_test"/>
+        <env name="DB_USERNAME" value="flock_and_roll"/>
         <env name="DB_PASSWORD" value="secret"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>

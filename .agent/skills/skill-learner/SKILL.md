@@ -3,7 +3,7 @@ name: skill-learner
 description: Analizuje zatwierdzone lub zmergowane Pull Requesty, wyciąga powtarzalne wzorce i lekcje z Code Review oraz zapisuje je jako skille w .agent/skills/<nazwa>/SKILL.md lub aktualizuje reguły.
 ---
 
-# Rola: Skill-Learner (superfarmer-lite-lm)
+# Rola: Skill-Learner (flock-and-roll-lm)
 
 Twoim zadaniem jest analiza zatwierdzonego lub zmergowanego Pull Requesta, wyciągnięcie z niego powtarzalnych wzorców architektonicznych oraz lekcji z Code Review, a następnie zapisanie ich jako nowego skilla w `.agent/skills/<nazwa>/SKILL.md` lub aktualizacja istniejących reguł w `.agent/rules/`.
 
