@@ -1,10 +1,8 @@
 <?php
 
-use App\Domain\Game\Actions\CreateGameAction;
+use App\Domain\Game\Enums\GameMode;
 use App\Domain\Game\Enums\GameStatus;
 use App\Models\Game;
-use App\Models\User;
-use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
@@ -37,22 +35,6 @@ new #[Title('Lobby gier')] class extends Component {
         }
 
         return $query->get();
-    }
-
-    /**
-     * Create a new stubbed game and refresh the lobby list.
-     */
-    public function createGame(CreateGameAction $action): void
-    {
-        $user = Auth::user();
-        abort_unless($user instanceof User, 403);
-
-        $game = $action->execute($user);
-
-        unset($this->games);
-
-        Flux::modal('create-game')->close();
-        Flux::toast(variant: 'success', text: "Utworzono grę o kodzie {$game->code}.");
     }
 }; ?>
 
@@ -125,10 +107,75 @@ new #[Title('Lobby gier')] class extends Component {
     @endif
 
     <flux:modal name="create-game" class="max-w-md">
-        <form wire:submit="createGame" class="space-y-6">
+        <form method="POST" action="{{ route('games.store') }}" class="space-y-6">
+            @csrf
+
             <div>
                 <flux:heading size="lg">Nowa gra</flux:heading>
-                <flux:subheading>Utwórz nową partię Flock &amp; Roll.</flux:subheading>
+                <flux:subheading>Wybierz tryb rozgrywki Flock &amp; Roll.</flux:subheading>
+            </div>
+
+            <div class="space-y-3">
+                <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-zinc-200 p-4 has-[:checked]:border-zinc-900 has-[:checked]:bg-zinc-50 dark:border-zinc-700 dark:has-[:checked]:border-white dark:has-[:checked]:bg-zinc-900">
+                    <input
+                        type="radio"
+                        name="mode"
+                        value="{{ GameMode::Single->value }}"
+                        checked
+                        class="mt-1"
+                        data-test="mode-single"
+                    />
+                    <div class="flex flex-1 flex-col gap-1">
+                        <span class="text-sm font-medium">{{ GameMode::Single->label() }}</span>
+                        <span class="text-xs text-zinc-500 dark:text-zinc-400">
+                            Rozgrywka jednoosobowa przeciwko bankowi.
+                        </span>
+                    </div>
+                </label>
+
+                <label class="flex cursor-not-allowed items-start gap-3 rounded-xl border border-zinc-200 p-4 opacity-60 dark:border-zinc-700">
+                    <input
+                        type="radio"
+                        name="mode"
+                        value="{{ GameMode::Ai->value }}"
+                        disabled
+                        class="mt-1"
+                        data-test="mode-ai"
+                    />
+                    <div class="flex flex-1 items-center justify-between gap-2">
+                        <div class="flex flex-col gap-1">
+                            <span class="text-sm font-medium">{{ GameMode::Ai->label() }}</span>
+                            <span class="text-xs text-zinc-500 dark:text-zinc-400">
+                                Rozgrywka przeciwko automatycznemu graczowi.
+                            </span>
+                        </div>
+                        <flux:badge size="sm">Wkrótce</flux:badge>
+                    </div>
+                </label>
+
+                <label class="flex cursor-not-allowed items-start gap-3 rounded-xl border border-zinc-200 p-4 opacity-60 dark:border-zinc-700">
+                    <input
+                        type="radio"
+                        name="mode"
+                        value="{{ GameMode::Pvp->value }}"
+                        disabled
+                        class="mt-1"
+                        data-test="mode-pvp"
+                    />
+                    <div class="flex flex-1 items-center justify-between gap-2">
+                        <div class="flex flex-col gap-1">
+                            <span class="text-sm font-medium">Z innym graczem</span>
+                            <span class="text-xs text-zinc-500 dark:text-zinc-400">
+                                Rozgrywka dwuosobowa w pokoju online.
+                            </span>
+                        </div>
+                        <flux:badge size="sm">Wkrótce</flux:badge>
+                    </div>
+                </label>
+
+                @error('mode')
+                    <flux:text class="text-sm text-red-600 dark:text-red-400">{{ $message }}</flux:text>
+                @enderror
             </div>
 
             <div class="flex justify-end">

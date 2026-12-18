@@ -1,0 +1,145 @@
+<?php
+
+namespace Tests\Feature\Game;
+
+use App\Domain\Game\Enums\GameMode;
+use App\Domain\Game\Enums\GameStatus;
+use App\Domain\Game\Enums\TurnPhase;
+use App\Domain\Game\Exceptions\UnsupportedGameModeException;
+use App\Domain\Game\Strategies\GameModeStrategyResolver;
+use App\Domain\Game\Strategies\SinglePlayerStrategy;
+use App\Models\Game;
+use App\Models\GamePlayer;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class CreateGameTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_authenticated_user_can_create_single_player_game_via_post(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->post(route('games.store'), [
+            'mode' => GameMode::Single->value,
+        ]);
+
+        $game = Game::query()->first();
+
+        $this->assertNotNull($game);
+        $this->assertSame(GameMode::Single, $game->mode);
+        $this->assertSame(GameStatus::InProgress, $game->status);
+        $this->assertSame(TurnPhase::Trade, $game->phase);
+        $this->assertSame(1, $game->turn_count);
+        $this->assertSame(1, $game->current_seat);
+        $this->assertSame(['last_roll' => null], $game->state);
+
+        $player = GamePlayer::query()->where('game_id', $game->id)->first();
+
+        $this->assertNotNull($player);
+        $this->assertSame($user->id, $player->user_id);
+        $this->assertSame(1, $player->seat);
+        $this->assertFalse($player->is_ai);
+        $this->assertNull($player->result);
+
+        $response->assertRedirect(route('games.show', $game));
+    }
+
+    public function test_direct_http_request_with_ai_or_pvp_mode_is_rejected_with_422(): void
+    {
+        $user = User::factory()->create();
+
+        foreach ([GameMode::Ai->value, GameMode::Pvp->value] as $blockedMode) {
+            $response = $this->actingAs($user)->postJson(route('games.store'), [
+                'mode' => $blockedMode,
+            ]);
+
+            $response->assertStatus(422)
+                ->assertJsonValidationErrors(['mode']);
+        }
+
+        $this->assertSame(0, Game::query()->count());
+        $this->assertSame(0, GamePlayer::query()->count());
+    }
+
+    public function test_missing_or_invalid_mode_is_rejected_with_422(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->postJson(route('games.store'), [])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['mode']);
+
+        $this->actingAs($user)
+            ->postJson(route('games.store'), ['mode' => 'unknown'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['mode']);
+
+        $this->assertSame(0, Game::query()->count());
+    }
+
+    public function test_guest_cannot_create_game(): void
+    {
+        $response = $this->post(route('games.store'), [
+            'mode' => GameMode::Single->value,
+        ]);
+
+        $response->assertRedirect(route('login'));
+        $this->assertSame(0, Game::query()->count());
+    }
+
+    public function test_game_mode_strategy_resolver_throws_for_unsupported_modes(): void
+    {
+        $resolver = app(GameModeStrategyResolver::class);
+
+        $this->assertInstanceOf(SinglePlayerStrategy::class, $resolver->resolve(GameMode::Single));
+
+        $this->expectException(UnsupportedGameModeException::class);
+        $resolver->resolve(GameMode::Ai);
+    }
+
+    public function test_game_mode_strategy_resolver_throws_for_pvp_mode(): void
+    {
+        $resolver = app(GameModeStrategyResolver::class);
+
+        $this->expectException(UnsupportedGameModeException::class);
+        $resolver->resolve(GameMode::Pvp);
+    }
+
+    public function test_participant_can_view_game_page_and_non_participant_gets_403(): void
+    {
+        $owner = User::factory()->create();
+        $stranger = User::factory()->create();
+
+        $game = Game::factory()->create([
+            'code' => 'ABC123',
+            'mode' => GameMode::Single,
+            'status' => GameStatus::InProgress,
+            'phase' => TurnPhase::Trade,
+            'turn_count' => 1,
+        ]);
+        GamePlayer::factory()->create([
+            'game_id' => $game->id,
+            'user_id' => $owner->id,
+            'seat' => 1,
+        ]);
+
+        $this->get(route('games.show', $game))
+            ->assertRedirect(route('login'));
+
+        $this->actingAs($stranger)
+            ->get(route('games.show', $game))
+            ->assertForbidden();
+
+        $this->actingAs($owner)
+            ->get(route('games.show', $game))
+            ->assertOk()
+            ->assertSee('ABC123')
+            ->assertSee('Gra solo')
+            ->assertSee('Wymiana')
+            ->assertSee('1');
+    }
+}

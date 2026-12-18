@@ -133,15 +133,32 @@ class LobbyTest extends TestCase
             ->assertSee('Przegrana');
     }
 
+    public function test_lobby_modal_renders_all_modes_with_only_single_enabled(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user);
+
+        $response = $this->get(route('lobby'));
+
+        $response->assertOk()
+            ->assertSee('action="'.route('games.store').'"', false)
+            ->assertSee('value="single"', false)
+            ->assertSee('value="ai"', false)
+            ->assertSee('value="pvp"', false)
+            ->assertSee('Wkrótce')
+            ->assertSee('Rozgrywka jednoosobowa przeciwko bankowi.');
+    }
+
     public function test_starting_a_new_game_creates_game_and_player_records(): void
     {
         $user = User::factory()->create();
 
         $this->actingAs($user);
 
-        Livewire::test('pages::lobby')
-            ->call('createGame')
-            ->assertHasNoErrors();
+        $response = $this->post(route('games.store'), [
+            'mode' => GameMode::Single->value,
+        ]);
 
         $game = Game::query()->first();
 
@@ -149,18 +166,20 @@ class LobbyTest extends TestCase
         $this->assertNotEmpty($game->code);
         $this->assertSame(6, strlen($game->code));
         $this->assertSame(GameMode::Single, $game->mode);
-        $this->assertSame(GameStatus::Abandoned, $game->status);
+        $this->assertSame(GameStatus::InProgress, $game->status);
+        $response->assertRedirect(route('games.show', $game));
 
         $player = GamePlayer::query()->where('game_id', $game->id)->first();
 
         $this->assertNotNull($player);
         $this->assertSame($user->id, $player->user_id);
         $this->assertSame(1, $player->seat);
-        $this->assertSame(GameResult::Loss, $player->result);
+        $this->assertFalse($player->is_ai);
+        $this->assertNull($player->result);
 
-        Livewire::test('pages::lobby')
-            ->call('createGame')
-            ->assertHasNoErrors();
+        $this->post(route('games.store'), [
+            'mode' => GameMode::Single->value,
+        ])->assertRedirect();
 
         $this->assertSame(2, Game::query()->count());
         $this->assertSame(2, Game::query()->distinct('code')->count('code'));

@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Domain\Game\Enums\GameMode;
 use App\Domain\Game\Enums\GameStatus;
+use App\Domain\Game\Enums\TurnPhase;
 use App\Models\Game;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
@@ -24,6 +25,10 @@ class GameFactory extends Factory
             'code' => Str::upper(Str::random(6)),
             'mode' => GameMode::Single,
             'status' => GameStatus::Abandoned,
+            'phase' => TurnPhase::Trade,
+            'turn_count' => 1,
+            'current_seat' => 1,
+            'state' => ['last_roll' => null],
         ];
     }
 }

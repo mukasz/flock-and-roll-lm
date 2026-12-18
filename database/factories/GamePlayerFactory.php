@@ -23,6 +23,7 @@ class GamePlayerFactory extends Factory
             'game_id' => Game::factory(),
             'user_id' => User::factory(),
             'seat' => 1,
+            'is_ai' => false,
             'result' => null,
         ];
     }
