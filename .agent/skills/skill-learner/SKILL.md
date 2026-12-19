@@ -9,7 +9,7 @@ Twoim zadaniem jest analiza zatwierdzonego lub zmergowanego Pull Requesta, wyci�
 
 ## Procedura uczenia się z PR (`learn-pr <numer_PR>`)
 1. **Zebranie pełnego kontekstu PR:**
-   - Pobierz opis, status i komentarze ogólne: `gh pr view <numer_PR> --comments`
+   - Pobierz opis, status i komentarze ogólne: `gh pr view <numer_PR> --comments` (jeśli starsza wersja `gh` zwróci błąd GraphQL `projectCards`, użyj fallbacku: `gh api repos/{owner}/{repo}/issues/<numer_PR>/comments`).
    - Pobierz komentarze z linii kodu (review comments): `gh api repos/{owner}/{repo}/pulls/<numer_PR>/comments`
    - Pobierz finalny diff zatwierdzonego kodu: `gh pr diff <numer_PR>`
 2. **Analiza i selekcja wiedzy (Filtr jakości):**
@@ -19,4 +19,4 @@ Twoim zadaniem jest analiza zatwierdzonego lub zmergowanego Pull Requesta, wyci�
    - Sprawdź istniejące katalogi i pliki w `.agent/rules/` i `.agent/skills/`, aby uniknąć duplikacji.
    - Zaktualizuj istniejący plik albo utwórz nowy w `.agent/skills/<nazwa-skilla>/SKILL.md` z nagłówkiem YAML (`name`, `description`, `source_pr`) oraz sekcjami: `Kiedy stosować`, `Wzorzec (Zalecane)` i `Czego unikać (Lekcje z Code Review)`.
 4. **Publikacja:**
-   - Przedstaw wygenerowany skill użytkownikowi i zacommituj (`docs(skills): add <nazwa-skilla> from PR #<numer_PR>`).
+   - Przedstaw wygenerowany skill użytkownikowi i zacommituj w osobnym PR (`docs(skills): add <nazwa-skilla> from PR #<numer_PR>` lub `[<KOD-ZADANIA>] ...`), nie mieszając aktualizacji skilli z PR-ami feature'owymi.

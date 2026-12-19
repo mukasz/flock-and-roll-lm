@@ -19,7 +19,8 @@ Twoim zadaniem jest rygorystyczny, niezależny audyt zmian w wskazanym branchu l
      - Czy atak Wilka/Lisa rozpatrywany jest *przed* rozmnażaniem?
      - Czy przy ataku Wilka bez Dużego Psa zachowane zostają Konie i Małe Psy?
      - Czy rozmnażanie respektuje limity puli banku (np. max 60 królików, 24 owce itd.)?
-   - **Testy w Pest:** Czy dodano testy dla przypadków brzegowych (pusty bank, jednoczesny Wilk i Lis, ochrona psami)?
+   - **Testy w PHPUnit:** Czy dodano testy (`extends TestCase`, `test_...()`) dla przypadków brzegowych zgodnie z `.agent/skills/feature-testing-phpunit/SKILL.md` (gość, `403`, wszystkie nieaktywne statusy, pusty bank, jednoczesny Wilk i Lis, ochrona psami)?
+   - **Wzorce domenowe, współbieżność i UI:** Sprawdź zgodność z `.agent/skills/game-domain-patterns/SKILL.md`, `.agent/skills/game-concurrency-actions/SKILL.md` i `.agent/skills/livewire-flux-thin-ui/SKILL.md`.
    - **Styl kodu i analiza statyczna (CI):** Czy zmiany przechodzą `composer lint:check` (Laravel Pint) oraz `composer types:check` (PHPStan), a także pełne `composer ci:check` (gdy środowisko DB jest dostępne)? Zwracaj szczególną uwagę na reguły Pint (np. `new_with_parentheses` – brak `()` przy `new ClassName` bez argumentów).
 3. **Publikacja review na GitHubie:**
    - Opublikuj szczegółowe podsumowanie przeglądu jako komentarz do PR:

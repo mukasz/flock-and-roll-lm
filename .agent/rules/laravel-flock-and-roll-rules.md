@@ -1,10 +1,10 @@
 # Architektura i Konwencje Projektu – flock-and-roll-lm
 
 ## 1. Stack Technologiczny i Środowisko
-- **Backend:** PHP 8.3+, Laravel 11/12.
-- **Frontend:** Blade + Tailwind CSS + **Livewire (Single-File Components / SFC)** do obsługi planszy gry oraz klasyczny SSR do pozostałych widoków (landing page, autoryzacja, lobby).
+- **Backend:** PHP 8.4+, Laravel 13.
+- **Frontend:** Blade + Tailwind CSS + **Livewire 4 (Single-File Components / SFC)** + **Flux UI 2** do obsługi planszy gry i lobby oraz klasyczny SSR do pozostałych widoków (landing page, autoryzacja).
 - **Baza danych:** PostgreSQL 16 (lokalnie w Docker Compose, produkcyjnie Neon DB). Testy automatyczne uruchamiane są wyłącznie na PostgreSQL (`flock_and_roll_test`), nigdy na SQLite.
-- **Testy:** **Pest** (`php artisan test`).
+- **Testy:** **PHPUnit 12** (`php artisan test`).
 
 ## 2. Separacja Warstw (Domain-Driven Design Light)
 - **Cała logika biznesowa i zasady gry muszą znajdować się w `app/Domain/Game/`:**
@@ -31,7 +31,7 @@
 - **Warunek zwycięstwa:** Posiadanie jednocześnie co najmniej 1 królika, 1 owcy, 1 świni, 1 krowy i 1 konia na koniec tury aktywnego gracza (psy obronne nie są wymagane do wygranej).
 
 ## 5. Standard Testowania i Jakości Kodu
-- Każda nowa klasa lub metoda w `app/Domain/Game/Services/` wymaga odpowiadających testów jednostkowych/integracyjnych w `tests/Unit/Domain/Game/` lub `tests/Feature/Game/` napisanych w **Pest**.
+- Każda nowa klasa lub metoda w `app/Domain/Game/` wymaga odpowiadających testów jednostkowych/integracyjnych w `tests/Unit/Domain/Game/` lub `tests/Feature/Game/` napisanych w **PHPUnit** (klasy dziedziczące po `Tests\TestCase`, metody `test_...()`).
 - Testy muszą weryfikować przypadki brzegowe: pusty bank przy rozmnażaniu lub rozmienianiu, jednoczesny wyrzut Wilka i Lisa, ochronę psami obronnymi oraz brak dostępu nieuprawnionego gracza do pokoju PvP.
 - Przed zakończeniem zadania uruchom `php artisan test` i upewnij się, że cały zestaw testów przechodzi na zielono.
 - Stosuj zasady Clean Code: wydzielaj małe, jednoodpowiedzialnościowe metody (osobne metody dla zapytań bazodanowych, walidacji/asercji biznesowych, tworzenia oraz aktualizacji encji).
