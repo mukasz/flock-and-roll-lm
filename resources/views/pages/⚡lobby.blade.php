@@ -39,6 +39,12 @@ new #[Title('Lobby gier')] class extends Component {
 }; ?>
 
 <section class="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    @if (session('status'))
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300" data-test="lobby-status-alert">
+            {{ session('status') }}
+        </div>
+    @endif
+
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
             <flux:heading size="xl">Lobby gier</flux:heading>

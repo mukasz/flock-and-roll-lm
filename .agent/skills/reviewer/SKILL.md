@@ -20,6 +20,7 @@ Twoim zadaniem jest rygorystyczny, niezależny audyt zmian w wskazanym branchu l
      - Czy przy ataku Wilka bez Dużego Psa zachowane zostają Konie i Małe Psy?
      - Czy rozmnażanie respektuje limity puli banku (np. max 60 królików, 24 owce itd.)?
    - **Testy w Pest:** Czy dodano testy dla przypadków brzegowych (pusty bank, jednoczesny Wilk i Lis, ochrona psami)?
+   - **Styl kodu i analiza statyczna (CI):** Czy zmiany przechodzą `composer lint:check` (Laravel Pint) oraz `composer types:check` (PHPStan), a także pełne `composer ci:check` (gdy środowisko DB jest dostępne)? Zwracaj szczególną uwagę na reguły Pint (np. `new_with_parentheses` – brak `()` przy `new ClassName` bez argumentów).
 3. **Publikacja review na GitHubie:**
    - Opublikuj szczegółowe podsumowanie przeglądu jako komentarz do PR:
      `gh pr comment <numer_PR> --body "<werdykt: APPROVED lub CHANGES REQUESTED + lista uwag z odniesieniem do plików i linii>"`

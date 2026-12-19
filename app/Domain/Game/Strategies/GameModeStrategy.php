@@ -5,6 +5,7 @@ namespace App\Domain\Game\Strategies;
 use App\Domain\Game\Enums\GameMode;
 use App\Domain\Game\Enums\GameStatus;
 use App\Models\Game;
+use App\Models\GamePlayer;
 use App\Models\User;
 
 interface GameModeStrategy
@@ -30,4 +31,9 @@ interface GameModeStrategy
      * Create the initial player records for the game.
      */
     public function createPlayers(Game $game, User $creator): void;
+
+    /**
+     * Abandon the game for the given player according to the mode rules.
+     */
+    public function abandon(Game $game, GamePlayer $player): void;
 }
