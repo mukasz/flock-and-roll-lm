@@ -33,7 +33,7 @@ new #[Title('Plansza gry')] class extends Component {
      */
     public function canAbandon(): bool
     {
-        return in_array($this->game->status, [GameStatus::InProgress, GameStatus::Waiting], true);
+        return $this->game->status->isActive();
     }
 
     /**

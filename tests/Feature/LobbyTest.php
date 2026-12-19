@@ -295,6 +295,7 @@ class LobbyTest extends TestCase
         $otherUser = User::factory()->create();
 
         $games = [
+            Game::factory()->create(['code' => 'WAI000', 'status' => GameStatus::Waiting]),
             Game::factory()->create(['code' => 'ACT100', 'status' => GameStatus::InProgress]),
             Game::factory()->create(['code' => 'FIN200', 'status' => GameStatus::Finished]),
             Game::factory()->create(['code' => 'ABN300', 'status' => GameStatus::Abandoned]),
