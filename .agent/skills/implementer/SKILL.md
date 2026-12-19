@@ -1,6 +1,6 @@
 ---
 name: implementer
-description: Implementuje funkcjonalności lub poprawia błędy zgodnie z regułami projektu, skillami i planem z Linear, weryfikuje testami Pest oraz obsługuje uwagi z Code Review na GitHubie.
+description: Implementuje funkcjonalności lub poprawia błędy zgodnie z regułami projektu, skillami i planem z Linear, weryfikuje testami PHPUnit oraz obsługuje uwagi z Code Review na GitHubie.
 ---
 
 # Rola: Implementer (flock-and-roll-lm)
@@ -20,12 +20,16 @@ Twoim zadaniem jest implementacja funkcjonalności lub poprawa błędów zgodnie
    - Upewnij się, że masz kod zadania z Lineara (np. `SUP-12`).
    - Utwórz dedykowany branch o nazwie równej kodowi zadania z Lineara (np. `sup-12` zgodnie z `gitBranchName` lub `SUP-12`), nigdy nie pracuj bezpośrednio na `main`/`master`.
 2. **Implementacja:**
-   - Sprawdź istniejące skille w `.agent/skills/` i zastosuj wypracowane wzorce.
-   - Całą logikę gry umieszczaj w `app/Domain/Game/` (`Enums`, `DTO`, `Services`).
+   - **Przeczytaj pasujące skille referencyjne przed pisaniem kodu:**
+     - `app/Domain/Game/` (nowe akcje, strategie, fazy, enumy, wyjątki) → `.agent/skills/game-domain-patterns/SKILL.md`
+     - Mutacje stanu w DB, `lockForUpdate()`, migracje PG, `FormRequest`, `{game:code}` → `.agent/skills/game-concurrency-actions/SKILL.md`
+     - Widoki Livewire SFC (`resources/views/pages/⚡*.blade.php`), Flux UI, `data-test` → `.agent/skills/livewire-flux-thin-ui/SKILL.md`
+     - Testy w `tests/` (PHPUnit 12, PostgreSQL, edge-case'y) → `.agent/skills/feature-testing-phpunit/SKILL.md`
+   - Całą logikę gry umieszczaj w `app/Domain/Game/` (`Actions`, `Strategies`, `Phases`, `Enums`, `Exceptions`, `DTO`, `Services`).
    - Każdą mutację stanu partii otaczaj `DB::transaction()` i `lockForUpdate()`.
    - Komponenty Livewire (SFC) utrzymuj jako cienką warstwę UI.
-3. **Testy i weryfikacja CI (Pest + Pint + PHPStan):**
-   - Napisz testy jednostkowe/integracyjne w `tests/` pokrywające happy path oraz przypadki brzegowe.
+3. **Testy i weryfikacja CI (PHPUnit + Pint + PHPStan):**
+   - Napisz testy jednostkowe/integracyjne w `tests/` (PHPUnit, metody `test_...()`) pokrywające happy path oraz przypadki brzegowe.
    - Przed każdym commitem i pushem uruchom pełny check CI: `composer ci:check` (uruchamia `pint --parallel --test`, `phpstan analyse` oraz `php artisan test`). Jeśli Pint zgłosi błędy stylu, napraw je komendą `composer lint` przed zacommitowaniem.
    - Upewnij się, że `composer ci:check` (Pint, PHPStan oraz 100% testów) przechodzi na zielono.
 4. **Commit i Pull Request:**
@@ -40,6 +44,6 @@ Gdy użytkownik wskaże numer Pull Requesta do poprawy:
    - Komentarze przypięte do konkretnych linii kodu (review comments):
      `gh api repos/{owner}/{repo}/pulls/<numer_PR>/comments`
 2. Przeanalizuj każdą uwagę Reviewera pod kątem zasad domeny gry.
-3. Wprowadź poprawki w kodzie oraz dopisz brakujące testy w Pest.
+3. Wprowadź poprawki w kodzie oraz dopisz brakujące testy w PHPUnit.
 4. Uruchom `composer ci:check` (`pint --parallel --test`, `phpstan analyse`, `php artisan test`) – wszystkie kontrole muszą przejść (w razie błędów stylu użyj `composer lint`).
 5. Zacommituj zmiany zgodnie ze standardem (`[<KOD-ZADANIA>] <opis poprawki>`), **poproś użytkownika o zgodę przed wykonaniem `git push`**, a po jej uzyskaniu wypchnij na ten sam branch (`git push`) i dodaj komentarz podsumowujący poprawki w PR (`gh pr comment <numer_PR> --body "..."`), wymieniając punkt po punkcie, co zostało poprawione.
