@@ -217,4 +217,123 @@ class LobbyTest extends TestCase
         $this->assertSame('Przegrana', GameResult::Loss->label());
         $this->assertSame('Remis', GameResult::Draw->label());
     }
+
+    public function test_active_games_show_resume_button_linking_to_game_page(): void
+    {
+        $user = User::factory()->create();
+
+        $waitingGame = Game::factory()->create([
+            'code' => 'WAIT11',
+            'status' => GameStatus::Waiting,
+        ]);
+        GamePlayer::factory()->create([
+            'game_id' => $waitingGame->id,
+            'user_id' => $user->id,
+        ]);
+
+        $inProgressGame = Game::factory()->create([
+            'code' => 'PROG22',
+            'status' => GameStatus::InProgress,
+        ]);
+        GamePlayer::factory()->create([
+            'game_id' => $inProgressGame->id,
+            'user_id' => $user->id,
+        ]);
+
+        $this->actingAs($user);
+
+        Livewire::test('pages::lobby')
+            ->assertSee('href="'.route('games.show', $waitingGame).'"', false)
+            ->assertSee('href="'.route('games.show', $inProgressGame).'"', false)
+            ->assertSee('data-test="resume-game-WAIT11"', false)
+            ->assertSee('data-test="resume-game-PROG22"', false)
+            ->assertSee('data-test="game-code-link-WAIT11"', false)
+            ->assertSee('data-test="game-code-link-PROG22"', false)
+            ->assertSee('Wznów grę')
+            ->assertDontSee('Podgląd');
+    }
+
+    public function test_archived_games_show_preview_button_linking_to_game_page_when_filter_disabled(): void
+    {
+        $user = User::factory()->create();
+
+        $finishedGame = Game::factory()->create([
+            'code' => 'FIN333',
+            'status' => GameStatus::Finished,
+        ]);
+        GamePlayer::factory()->create([
+            'game_id' => $finishedGame->id,
+            'user_id' => $user->id,
+            'result' => GameResult::Win,
+        ]);
+
+        $abandonedGame = Game::factory()->create([
+            'code' => 'ABND44',
+            'status' => GameStatus::Abandoned,
+        ]);
+        GamePlayer::factory()->create([
+            'game_id' => $abandonedGame->id,
+            'user_id' => $user->id,
+            'result' => GameResult::Loss,
+        ]);
+
+        $this->actingAs($user);
+
+        Livewire::test('pages::lobby')
+            ->set('onlyActive', false)
+            ->assertSee('href="'.route('games.show', $finishedGame).'"', false)
+            ->assertSee('href="'.route('games.show', $abandonedGame).'"', false)
+            ->assertSee('data-test="view-game-FIN333"', false)
+            ->assertSee('data-test="view-game-ABND44"', false)
+            ->assertSee('Podgląd')
+            ->assertDontSee('Wznów grę');
+    }
+
+    public function test_participant_can_view_own_games_and_other_user_receives_forbidden(): void
+    {
+        $owner = User::factory()->create();
+        $otherUser = User::factory()->create();
+
+        $games = [
+            Game::factory()->create(['code' => 'WAI000', 'status' => GameStatus::Waiting]),
+            Game::factory()->create(['code' => 'ACT100', 'status' => GameStatus::InProgress]),
+            Game::factory()->create(['code' => 'FIN200', 'status' => GameStatus::Finished]),
+            Game::factory()->create(['code' => 'ABN300', 'status' => GameStatus::Abandoned]),
+        ];
+
+        foreach ($games as $game) {
+            GamePlayer::factory()->create([
+                'game_id' => $game->id,
+                'user_id' => $owner->id,
+            ]);
+
+            $this->actingAs($owner)
+                ->get(route('games.show', $game))
+                ->assertOk()
+                ->assertSee($game->code);
+
+            $this->actingAs($otherUser)
+                ->get(route('games.show', $game))
+                ->assertForbidden();
+        }
+    }
+
+    public function test_guests_are_redirected_to_login_from_game_page(): void
+    {
+        $game = Game::factory()->create([
+            'code' => 'GST999',
+            'status' => GameStatus::InProgress,
+        ]);
+
+        $this->get(route('games.show', $game))
+            ->assertRedirect(route('login'));
+    }
+
+    public function test_game_status_is_active_returns_expected_values(): void
+    {
+        $this->assertTrue(GameStatus::Waiting->isActive());
+        $this->assertTrue(GameStatus::InProgress->isActive());
+        $this->assertFalse(GameStatus::Finished->isActive());
+        $this->assertFalse(GameStatus::Abandoned->isActive());
+    }
 }
