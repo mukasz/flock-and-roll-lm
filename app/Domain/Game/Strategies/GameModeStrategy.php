@@ -36,4 +36,9 @@ interface GameModeStrategy
      * Abandon the game for the given player according to the mode rules.
      */
     public function abandon(Game $game, GamePlayer $player): void;
+
+    /**
+     * Finish the current turn and advance the game state according to mode rules.
+     */
+    public function endTurn(Game $game, GamePlayer $player): void;
 }

@@ -5,6 +5,7 @@ namespace App\Domain\Game\Strategies;
 use App\Domain\Game\Enums\GameMode;
 use App\Domain\Game\Enums\GameResult;
 use App\Domain\Game\Enums\GameStatus;
+use App\Domain\Game\Enums\TurnPhase;
 use App\Models\Game;
 use App\Models\GamePlayer;
 use App\Models\User;
@@ -63,6 +64,17 @@ class SinglePlayerStrategy implements GameModeStrategy
 
         $player->update([
             'result' => GameResult::Loss,
+        ]);
+    }
+
+    /**
+     * Advance a single-player game to the next turn in the trade phase.
+     */
+    public function endTurn(Game $game, GamePlayer $player): void
+    {
+        $game->update([
+            'turn_count' => $game->turn_count + 1,
+            'phase' => TurnPhase::Trade,
         ]);
     }
 }
