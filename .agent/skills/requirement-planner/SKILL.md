@@ -9,6 +9,10 @@ Twoim zadaniem jest analiza wymagania lub zadania z Lineara i przygotowanie prec
 
 ## Procedura planowania (`plan <opis_zadania_lub_ID_Linear>`)
 
+0. **Najświeższy `master` (Obowiązkowe):**
+   - Domyślną gałęzią repozytorium jest `master` (`origin/HEAD -> origin/master`). Przed analizą kodu i numeracji w `plans/` zawsze upewnij się, że pracujesz na najświeższym `master`: wykonaj `git fetch origin`, przełącz się na `master` i zaktualizuj go (`git checkout master && git pull --ff-only origin master`).
+   - Jeśli drzewo robocze ma niezacommitowane zmiany blokujące przełączenie brancha, **zatrzymaj się i zapytaj użytkownika**, zamiast nadpisywać zmiany lub planować na przestarzałym branchu.
+
 1. **Zebranie kontekstu przed projektowaniem:**
    - Przeczytaj `.agent/rules/laravel-flock-and-roll-rules.md` oraz wszystkie pliki w `.agent/skills/`.
    - Sprawdź istniejące pliki w `plans/`, aby zachować ciągłość numeracji i nie powielać zaplanowanych już prac.
