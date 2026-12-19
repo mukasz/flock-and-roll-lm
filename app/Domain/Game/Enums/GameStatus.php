@@ -21,4 +21,12 @@ enum GameStatus: string
             self::Abandoned => 'Porzucona',
         };
     }
+
+    /**
+     * Determine whether the game status represents an active (non-archived) game.
+     */
+    public function isActive(): bool
+    {
+        return in_array($this, [self::Waiting, self::InProgress], true);
+    }
 }

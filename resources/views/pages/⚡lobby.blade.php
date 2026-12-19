@@ -90,13 +90,18 @@ new #[Title('Lobby gier')] class extends Component {
                         <th scope="col" class="px-4 py-3 font-medium">Status</th>
                         <th scope="col" class="px-4 py-3 font-medium">Wynik gracza</th>
                         <th scope="col" class="px-4 py-3 font-medium">Data utworzenia</th>
+                        <th scope="col" class="px-4 py-3 text-right font-medium">Akcja</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-200 bg-white dark:divide-zinc-700 dark:bg-zinc-800">
                     @foreach ($this->games as $game)
                         @php($player = $game->players->first())
                         <tr wire:key="game-{{ $game->id }}">
-                            <td class="px-4 py-3 font-mono font-semibold">{{ $game->code }}</td>
+                            <td class="px-4 py-3 font-mono font-semibold">
+                                <a href="{{ route('games.show', $game) }}" class="hover:underline" data-test="game-code-link-{{ $game->code }}">
+                                    {{ $game->code }}
+                                </a>
+                            </td>
                             <td class="px-4 py-3">{{ $game->mode->label() }}</td>
                             <td class="px-4 py-3">
                                 <flux:badge size="sm">{{ $game->status->label() }}</flux:badge>
@@ -104,6 +109,27 @@ new #[Title('Lobby gier')] class extends Component {
                             <td class="px-4 py-3">{{ $player?->result?->label() ?? '—' }}</td>
                             <td class="px-4 py-3 text-zinc-500 dark:text-zinc-400">
                                 {{ $game->created_at?->format('Y-m-d H:i') }}
+                            </td>
+                            <td class="px-4 py-3 text-right">
+                                @if ($game->status->isActive())
+                                    <flux:button
+                                        href="{{ route('games.show', $game) }}"
+                                        variant="primary"
+                                        size="sm"
+                                        data-test="resume-game-{{ $game->code }}"
+                                    >
+                                        Wznów grę
+                                    </flux:button>
+                                @else
+                                    <flux:button
+                                        href="{{ route('games.show', $game) }}"
+                                        variant="ghost"
+                                        size="sm"
+                                        data-test="view-game-{{ $game->code }}"
+                                    >
+                                        Podgląd
+                                    </flux:button>
+                                @endif
                             </td>
                         </tr>
                     @endforeach
