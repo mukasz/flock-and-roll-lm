@@ -1,0 +1,284 @@
+<?php
+
+namespace Tests\Feature\Game;
+
+use App\Domain\Game\Enums\GameMode;
+use App\Domain\Game\Enums\GameResult;
+use App\Domain\Game\Enums\GameStatus;
+use App\Domain\Game\Enums\TurnPhase;
+use App\Models\Game;
+use App\Models\GamePlayer;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class TurnLoopTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_single_player_completes_full_turn_loop_and_advances_turn_count(): void
+    {
+        $user = User::factory()->create();
+        $game = Game::factory()->create([
+            'mode' => GameMode::Single,
+            'status' => GameStatus::InProgress,
+            'phase' => TurnPhase::Trade,
+            'turn_count' => 1,
+            'current_seat' => 1,
+            'state' => ['last_roll' => null],
+        ]);
+        GamePlayer::factory()->create([
+            'game_id' => $game->id,
+            'user_id' => $user->id,
+            'seat' => 1,
+            'result' => null,
+        ]);
+
+        // Phase 1: Confirm trade (extra payload should be ignored)
+        $this->actingAs($user)
+            ->post(route('games.action', $game), ['give' => 'rabbit', 'take' => 'sheep'])
+            ->assertRedirect(route('games.show', $game));
+
+        $game->refresh();
+        $this->assertSame(TurnPhase::Roll, $game->phase);
+        $this->assertSame(1, $game->turn_count);
+        $this->assertNull($game->state['last_roll'] ?? null);
+
+        // Phase 2: Roll dice (fixed sheep/pig stub) -> automatically advances to turn 2, trade phase
+        $this->actingAs($user)
+            ->post(route('games.action', $game))
+            ->assertRedirect(route('games.show', $game));
+
+        $game->refresh();
+        $this->assertSame(TurnPhase::Trade, $game->phase);
+        $this->assertSame(2, $game->turn_count);
+        $this->assertEquals([
+            'green' => 'sheep',
+            'red' => 'pig',
+            'seat' => 1,
+            'turn' => 1,
+        ], $game->state['last_roll'] ?? null);
+    }
+
+    public function test_non_participant_is_forbidden_from_advancing_phase(): void
+    {
+        $owner = User::factory()->create();
+        $stranger = User::factory()->create();
+        $game = Game::factory()->create([
+            'mode' => GameMode::Single,
+            'status' => GameStatus::InProgress,
+            'phase' => TurnPhase::Trade,
+            'turn_count' => 1,
+            'current_seat' => 1,
+            'state' => ['last_roll' => null],
+        ]);
+        GamePlayer::factory()->create([
+            'game_id' => $game->id,
+            'user_id' => $owner->id,
+            'seat' => 1,
+        ]);
+
+        $this->actingAs($stranger)
+            ->post(route('games.action', $game))
+            ->assertForbidden();
+
+        $game->refresh();
+        $this->assertSame(TurnPhase::Trade, $game->phase);
+        $this->assertSame(1, $game->turn_count);
+        $this->assertNull($game->state['last_roll'] ?? null);
+    }
+
+    public function test_guest_is_redirected_to_login_when_advancing_phase(): void
+    {
+        $owner = User::factory()->create();
+        $game = Game::factory()->create([
+            'mode' => GameMode::Single,
+            'status' => GameStatus::InProgress,
+            'phase' => TurnPhase::Trade,
+        ]);
+        GamePlayer::factory()->create([
+            'game_id' => $game->id,
+            'user_id' => $owner->id,
+            'seat' => 1,
+        ]);
+
+        $this->post(route('games.action', $game))
+            ->assertRedirect(route('login'));
+    }
+
+    public function test_cannot_advance_phase_for_finished_abandoned_or_waiting_game(): void
+    {
+        foreach ([GameStatus::Finished, GameStatus::Abandoned, GameStatus::Waiting] as $status) {
+            $user = User::factory()->create();
+            $game = Game::factory()->create([
+                'mode' => GameMode::Single,
+                'status' => $status,
+                'phase' => TurnPhase::Trade,
+                'turn_count' => 1,
+                'current_seat' => 1,
+                'state' => ['last_roll' => null],
+            ]);
+            GamePlayer::factory()->create([
+                'game_id' => $game->id,
+                'user_id' => $user->id,
+                'seat' => 1,
+            ]);
+
+            $this->actingAs($user)
+                ->post(route('games.action', $game))
+                ->assertRedirect(route('games.show', $game))
+                ->assertSessionHas('error');
+
+            $game->refresh();
+            $this->assertSame(TurnPhase::Trade, $game->phase);
+            $this->assertSame(1, $game->turn_count);
+            $this->assertNull($game->state['last_roll'] ?? null);
+        }
+    }
+
+    public function test_cannot_advance_phase_when_it_is_not_players_turn(): void
+    {
+        $user = User::factory()->create();
+        $game = Game::factory()->create([
+            'mode' => GameMode::Single,
+            'status' => GameStatus::InProgress,
+            'phase' => TurnPhase::Trade,
+            'turn_count' => 1,
+            'current_seat' => 2,
+            'state' => ['last_roll' => null],
+        ]);
+        GamePlayer::factory()->create([
+            'game_id' => $game->id,
+            'user_id' => $user->id,
+            'seat' => 1,
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('games.action', $game))
+            ->assertRedirect(route('games.show', $game))
+            ->assertSessionHas('error');
+
+        $game->refresh();
+        $this->assertSame(TurnPhase::Trade, $game->phase);
+        $this->assertSame(1, $game->turn_count);
+    }
+
+    public function test_cannot_advance_phase_when_player_already_has_result(): void
+    {
+        $user = User::factory()->create();
+        $game = Game::factory()->create([
+            'mode' => GameMode::Single,
+            'status' => GameStatus::InProgress,
+            'phase' => TurnPhase::Trade,
+            'turn_count' => 1,
+            'current_seat' => 1,
+            'state' => ['last_roll' => null],
+        ]);
+        GamePlayer::factory()->create([
+            'game_id' => $game->id,
+            'user_id' => $user->id,
+            'seat' => 1,
+            'result' => GameResult::Loss,
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('games.action', $game))
+            ->assertRedirect(route('games.show', $game))
+            ->assertSessionHas('error');
+
+        $game->refresh();
+        $this->assertSame(TurnPhase::Trade, $game->phase);
+        $this->assertSame(1, $game->turn_count);
+    }
+
+    public function test_board_renders_trade_button_in_trade_phase_and_roll_button_in_roll_phase(): void
+    {
+        $user = User::factory()->create();
+        $game = Game::factory()->create([
+            'mode' => GameMode::Single,
+            'status' => GameStatus::InProgress,
+            'phase' => TurnPhase::Trade,
+            'turn_count' => 1,
+            'current_seat' => 1,
+            'state' => ['last_roll' => null],
+        ]);
+        GamePlayer::factory()->create([
+            'game_id' => $game->id,
+            'user_id' => $user->id,
+            'seat' => 1,
+            'result' => null,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('games.show', $game))
+            ->assertOk()
+            ->assertSee('confirm-trade-button')
+            ->assertSee('Zatwierdź wymianę')
+            ->assertDontSee('roll-dice-button')
+            ->assertDontSee('last-roll-panel');
+
+        $game->update([
+            'phase' => TurnPhase::Roll,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('games.show', $game))
+            ->assertOk()
+            ->assertSee('roll-dice-button')
+            ->assertSee('Rzuć kośćmi')
+            ->assertDontSee('confirm-trade-button');
+
+        $game->update([
+            'phase' => TurnPhase::Trade,
+            'turn_count' => 2,
+            'state' => [
+                'last_roll' => [
+                    'green' => 'sheep',
+                    'red' => 'pig',
+                    'seat' => 1,
+                    'turn' => 1,
+                ],
+            ],
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('games.show', $game))
+            ->assertOk()
+            ->assertSee('last-roll-panel')
+            ->assertSee('Owca')
+            ->assertSee('Świnia')
+            ->assertSee('Tura 1 · Miejsce 1');
+    }
+
+    public function test_board_hides_turn_action_buttons_when_not_players_turn_or_inactive_game(): void
+    {
+        $inactiveCases = [
+            [GameStatus::Finished, 1, null],
+            [GameStatus::Abandoned, 1, null],
+            [GameStatus::InProgress, 2, null],
+            [GameStatus::InProgress, 1, GameResult::Loss],
+        ];
+
+        foreach ($inactiveCases as [$status, $currentSeat, $result]) {
+            $user = User::factory()->create();
+            $game = Game::factory()->create([
+                'mode' => GameMode::Single,
+                'status' => $status,
+                'phase' => TurnPhase::Trade,
+                'current_seat' => $currentSeat,
+            ]);
+            GamePlayer::factory()->create([
+                'game_id' => $game->id,
+                'user_id' => $user->id,
+                'seat' => 1,
+                'result' => $result,
+            ]);
+
+            $this->actingAs($user)
+                ->get(route('games.show', $game))
+                ->assertOk()
+                ->assertDontSee('confirm-trade-button')
+                ->assertDontSee('roll-dice-button');
+        }
+    }
+}
