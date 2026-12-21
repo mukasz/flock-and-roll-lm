@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Domain\Game\DTO\GameState;
 use App\Domain\Game\Enums\GameMode;
 use App\Domain\Game\Enums\GameStatus;
 use App\Domain\Game\Enums\TurnPhase;
@@ -28,7 +29,7 @@ class GameFactory extends Factory
             'phase' => TurnPhase::Trade,
             'turn_count' => 1,
             'current_seat' => 1,
-            'state' => ['last_roll' => null],
+            'state' => GameState::initial([1])->toArray(),
         ];
     }
 }

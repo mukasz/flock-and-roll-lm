@@ -1,5 +1,7 @@
 <?php
 
+use App\Domain\Game\DTO\GameState;
+use App\Domain\Game\Enums\Animal;
 use App\Domain\Game\Enums\GameStatus;
 use App\Domain\Game\Enums\TurnPhase;
 use App\Models\Game;
@@ -12,6 +14,8 @@ new #[Title('Plansza gry')] class extends Component {
     public Game $game;
 
     public GamePlayer $currentPlayer;
+
+    private ?GameState $cachedGameState = null;
 
     /**
      * Authorize the authenticated participant and bind the game.
@@ -44,6 +48,36 @@ new #[Title('Plansza gry')] class extends Component {
         return $this->game->status === GameStatus::InProgress
             && $this->currentPlayer->result === null
             && $this->game->current_seat === $this->currentPlayer->seat;
+    }
+
+    /**
+     * Hydrate the current game state DTO for read-only display.
+     */
+    public function gameState(): GameState
+    {
+        return $this->cachedGameState ??= GameState::fromArray($this->game->state ?? []);
+    }
+
+    /**
+     * Get the current player's count for the given animal.
+     */
+    public function playerHerdCount(Animal $animal): int
+    {
+        $state = $this->gameState();
+
+        if (! $state->hasSeat($this->currentPlayer->seat)) {
+            return 0;
+        }
+
+        return $state->herdCount($this->currentPlayer->seat, $animal);
+    }
+
+    /**
+     * Get the remaining bank count for the given animal.
+     */
+    public function bankCount(Animal $animal): int
+    {
+        return $this->gameState()->bankCount($animal);
     }
 
     /**
@@ -128,6 +162,38 @@ new #[Title('Plansza gry')] class extends Component {
         <div class="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-800">
             <flux:text class="text-xs uppercase text-zinc-500 dark:text-zinc-400">Faza</flux:text>
             <flux:heading size="lg" class="mt-1">{{ $game->phase->label() }}</flux:heading>
+        </div>
+    </div>
+
+    <div class="grid gap-4 lg:grid-cols-2">
+        <div class="rounded-xl border border-zinc-200 bg-white p-6 dark:border-zinc-700 dark:bg-zinc-800" data-test="player-herd-panel">
+            <flux:heading size="lg">Twoje stado</flux:heading>
+            <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                @foreach (Animal::cases() as $animal)
+                    <div
+                        class="rounded-lg border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-700 dark:bg-zinc-900/50"
+                        data-test="player-herd-{{ $animal->value }}"
+                    >
+                        <flux:text class="text-xs text-zinc-500 dark:text-zinc-400">{{ $animal->label() }}</flux:text>
+                        <flux:heading size="lg" class="mt-1">{{ $this->playerHerdCount($animal) }}</flux:heading>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+
+        <div class="rounded-xl border border-zinc-200 bg-white p-6 dark:border-zinc-700 dark:bg-zinc-800" data-test="bank-panel">
+            <flux:heading size="lg">Bank</flux:heading>
+            <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                @foreach (Animal::cases() as $animal)
+                    <div
+                        class="rounded-lg border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-700 dark:bg-zinc-900/50"
+                        data-test="bank-{{ $animal->value }}"
+                    >
+                        <flux:text class="text-xs text-zinc-500 dark:text-zinc-400">{{ $animal->label() }}</flux:text>
+                        <flux:heading size="lg" class="mt-1">{{ $this->bankCount($animal) }}</flux:heading>
+                    </div>
+                @endforeach
+            </div>
         </div>
     </div>
 

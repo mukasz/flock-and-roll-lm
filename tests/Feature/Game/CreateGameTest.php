@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Game;
 
+use App\Domain\Game\DTO\GameState;
+use App\Domain\Game\Enums\Animal;
 use App\Domain\Game\Enums\GameMode;
 use App\Domain\Game\Enums\GameStatus;
 use App\Domain\Game\Enums\TurnPhase;
@@ -34,7 +36,7 @@ class CreateGameTest extends TestCase
         $this->assertSame(TurnPhase::Trade, $game->phase);
         $this->assertSame(1, $game->turn_count);
         $this->assertSame(1, $game->current_seat);
-        $this->assertSame(['last_roll' => null], $game->state);
+        $this->assertEquals(GameState::initial([1])->toArray(), $game->state);
 
         $player = GamePlayer::query()->where('game_id', $game->id)->first();
 
@@ -141,5 +143,65 @@ class CreateGameTest extends TestCase
             ->assertSee('Gra solo')
             ->assertSee('Wymiana')
             ->assertSee('1');
+    }
+
+    public function test_game_screen_renders_player_herd_and_bank_pools(): void
+    {
+        $owner = User::factory()->create();
+
+        $this->actingAs($owner)->post(route('games.store'), [
+            'mode' => GameMode::Single->value,
+        ]);
+
+        $game = Game::query()->firstOrFail();
+
+        $response = $this->actingAs($owner)
+            ->get(route('games.show', $game))
+            ->assertOk()
+            ->assertSee('player-herd-panel')
+            ->assertSee('Twoje stado')
+            ->assertSee('bank-panel')
+            ->assertSee('Bank');
+
+        $expectedHerd = [
+            Animal::Rabbit->value => 1,
+            Animal::Sheep->value => 0,
+            Animal::Pig->value => 0,
+            Animal::Cow->value => 0,
+            Animal::Horse->value => 0,
+            Animal::SmallDog->value => 0,
+            Animal::BigDog->value => 0,
+        ];
+
+        $expectedBank = [
+            Animal::Rabbit->value => 59,
+            Animal::Sheep->value => 24,
+            Animal::Pig->value => 20,
+            Animal::Cow->value => 12,
+            Animal::Horse->value => 6,
+            Animal::SmallDog->value => 4,
+            Animal::BigDog->value => 2,
+        ];
+
+        $html = $response->getContent();
+        $this->assertIsString($html);
+
+        $document = new \DOMDocument;
+        libxml_use_internal_errors(true);
+        $document->loadHTML('<?xml encoding="utf-8" ?>'.$html);
+        libxml_clear_errors();
+        $xpath = new \DOMXPath($document);
+
+        foreach (Animal::cases() as $animal) {
+            $herdNode = $xpath->query("//*[@data-test='player-herd-{$animal->value}']")->item(0);
+            $this->assertNotNull($herdNode, "Missing player-herd-{$animal->value} element.");
+            $this->assertStringContainsString($animal->label(), $herdNode->textContent);
+            $this->assertMatchesRegularExpression('/\b'.$expectedHerd[$animal->value].'\b/', $herdNode->textContent);
+
+            $bankNode = $xpath->query("//*[@data-test='bank-{$animal->value}']")->item(0);
+            $this->assertNotNull($bankNode, "Missing bank-{$animal->value} element.");
+            $this->assertStringContainsString($animal->label(), $bankNode->textContent);
+            $this->assertMatchesRegularExpression('/\b'.$expectedBank[$animal->value].'\b/', $bankNode->textContent);
+        }
     }
 }
