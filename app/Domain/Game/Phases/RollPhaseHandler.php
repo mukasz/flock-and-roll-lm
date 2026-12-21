@@ -23,8 +23,13 @@ class RollPhaseHandler implements GamePhaseHandler
     {
         $this->rollService->roll($game, $player);
 
-        // NOTE: Once win-condition checks are introduced, resolve victory before calling endTurn().
+        $game->refresh();
         $strategy = $this->strategyResolver->resolve($game->mode);
+
+        if ($strategy->resolveVictory($game, $player)) {
+            return;
+        }
+
         $strategy->endTurn($game, $player);
     }
 }

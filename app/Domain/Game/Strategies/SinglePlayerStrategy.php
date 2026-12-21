@@ -67,6 +67,36 @@ class SinglePlayerStrategy implements GameModeStrategy
     }
 
     /**
+     * Finish the single-player game with a win when the player completes the five farm animals.
+     */
+    public function resolveVictory(Game $game, GamePlayer $player): bool
+    {
+        $state = GameState::fromArray($game->state ?? []);
+
+        if (! $state->hasSeat($player->seat) || ! $state->hasWinningHerd($player->seat)) {
+            return false;
+        }
+
+        $state->appendLog([
+            'turn' => $game->turn_count,
+            'seat' => $player->seat,
+            'type' => 'win',
+            'summary' => "Tura {$game->turn_count} (Miejsce {$player->seat}): Zwycięstwo! Skompletowano całe stado.",
+        ]);
+
+        $game->update([
+            'status' => GameStatus::Finished,
+            'state' => $state->toArray(),
+        ]);
+
+        $player->update([
+            'result' => GameResult::Win,
+        ]);
+
+        return true;
+    }
+
+    /**
      * Advance a single-player game to the next turn in the trade phase.
      */
     public function endTurn(Game $game, GamePlayer $player): void
