@@ -151,6 +151,41 @@ class GameState
     }
 
     /**
+     * Add a new seat with an empty herd and transfer one starting rabbit from the bank.
+     */
+    public function addSeat(int $seat): void
+    {
+        if ($seat < 1) {
+            throw new InvalidArgumentException('Numer miejsca w grze musi być dodatnią liczbą całkowitą.');
+        }
+
+        if (array_key_exists($seat, $this->seats)) {
+            throw new InvalidArgumentException("Zduplikowany numer miejsca w grze: {$seat}.");
+        }
+
+        $this->seats[$seat] = self::emptyPool();
+        $this->transferFromBank($seat, Animal::Rabbit, 1);
+    }
+
+    /**
+     * Remove a seat from the game state after returning all of its animals to the bank.
+     */
+    public function removeSeat(int $seat): void
+    {
+        $this->assertSeatExists($seat);
+
+        foreach (Animal::cases() as $animal) {
+            $count = $this->seats[$seat][$animal->value] ?? 0;
+
+            if ($count > 0) {
+                $this->transferToBank($seat, $animal, $count);
+            }
+        }
+
+        unset($this->seats[$seat]);
+    }
+
+    /**
      * Determine whether the given seat owns at least one of every farm animal required to win.
      */
     public function hasWinningHerd(int $seat): bool

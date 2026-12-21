@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Domain\Game\Actions\AbandonGameAction;
 use App\Domain\Game\Actions\AdvancePhaseAction;
 use App\Domain\Game\Actions\CreateGameAction;
+use App\Domain\Game\Actions\JoinGameAction;
 use App\Domain\Game\Exceptions\CannotAbandonGameException;
 use App\Domain\Game\Exceptions\CannotAdvancePhaseException;
+use App\Domain\Game\Exceptions\CannotJoinGameException;
 use App\Domain\Game\Exceptions\InsufficientAnimalsException;
 use App\Domain\Game\Exceptions\InvalidTradeException;
 use App\Http\Requests\GameActionRequest;
@@ -27,6 +29,25 @@ class GameController extends Controller
         abort_unless($user instanceof User, 403);
 
         $game = $action->execute($user, $request->gameMode());
+
+        return redirect()->route('games.show', $game);
+    }
+
+    /**
+     * Join an existing PvP waiting room by invite code and redirect to the room.
+     */
+    public function join(Request $request, string $code, JoinGameAction $action): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+
+        try {
+            $game = $action->execute($code, $user);
+        } catch (CannotJoinGameException $exception) {
+            return redirect()
+                ->route('lobby')
+                ->with('error', $exception->getMessage());
+        }
 
         return redirect()->route('games.show', $game);
     }
