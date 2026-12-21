@@ -16,8 +16,8 @@ Twoim zadaniem jest rygorystyczny, niezależny audyt zmian w wskazanym branchu l
    - **Separacja warstw:** Czy w komponentach Livewire lub kontrolerach nie wyciekła logika matematyczna gry (przeliczniki wymian, rozmnażanie, drapieżniki)?
    - **Współbieżność:** Czy każda metoda zmieniająca `games.state` używa `DB::transaction()` + `lockForUpdate()`?
    - **Zasady gry:**
-     - Czy atak Wilka/Lisa rozpatrywany jest *przed* rozmnażaniem?
-     - Czy przy ataku Wilka bez Dużego Psa zachowane zostają Konie i Małe Psy?
+     - Czy rozmnażanie rozpatrywane jest *przed* atakiem Wilka/Lisa?
+     - Czy przy ataku Wilka bez Dużego Psa zachowane zostają Króliki, Konie i Małe Psy (tracone są tylko owce, świnie i krowy)?
      - Czy rozmnażanie respektuje limity puli banku (np. max 60 królików, 24 owce itd.)?
    - **Testy w PHPUnit:** Czy dodano testy (`extends TestCase`, `test_...()`) dla przypadków brzegowych zgodnie z `.agent/skills/feature-testing-phpunit/SKILL.md` (gość, `403`, wszystkie nieaktywne statusy, pusty bank, jednoczesny Wilk i Lis, ochrona psami)?
    - **Wzorce domenowe, współbieżność i UI:** Sprawdź zgodność z `.agent/skills/game-domain-patterns/SKILL.md`, `.agent/skills/game-concurrency-actions/SKILL.md` i `.agent/skills/livewire-flux-thin-ui/SKILL.md`.

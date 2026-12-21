@@ -53,7 +53,7 @@ class RollService
     {
         return DB::transaction(function () use ($game, $player, $forcedRoll): array {
             $lockedGame = $this->lockGame($game->id);
-            $lockedPlayer = $this->lockPlayer($lockedGame, $player->id);
+            $lockedPlayer = $this->findPlayer($lockedGame, $player->id);
 
             $this->ensureCanRoll($lockedGame, $lockedPlayer);
 
@@ -125,7 +125,7 @@ class RollService
     /**
      * Fetch the participant record belonging to the locked game.
      */
-    private function lockPlayer(Game $game, int $playerId): GamePlayer
+    private function findPlayer(Game $game, int $playerId): GamePlayer
     {
         return $game->players()
             ->whereKey($playerId)

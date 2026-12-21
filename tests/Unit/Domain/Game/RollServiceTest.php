@@ -80,6 +80,21 @@ class RollServiceTest extends TestCase
         $this->assertSame(0, $state3->herdCount(1, Animal::Horse));
         $this->assertSame(['pig' => 2], $result3['gains']);
         $this->assertPoolInvariants($state3);
+
+        // 0 rabbits + 2 rolled rabbits => floor((0 + 2) / 2) = +1 (total 1)
+        [$game4, $player4] = $this->createGameWithHerd([
+            'rabbit' => 0,
+        ]);
+
+        $result4 = $this->service->roll($game4, $player4, [
+            'green' => DieFace::Rabbit,
+            'red' => DieFace::Rabbit,
+        ]);
+
+        $state4 = GameState::fromArray($game4->fresh()->state ?? []);
+        $this->assertSame(1, $state4->herdCount(1, Animal::Rabbit));
+        $this->assertSame(['rabbit' => 1], $result4['gains']);
+        $this->assertPoolInvariants($state4);
     }
 
     public function test_breeding_caps_gain_at_remaining_bank_pool(): void

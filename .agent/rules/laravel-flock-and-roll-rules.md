@@ -25,9 +25,9 @@
 
 ## 4. Zasady Rozgrywki (Kluczowe Inwarianty)
 - **Kolejność faz tury:** `trade` (opcjonalna maksymalnie jedna wymiana z bankiem) -> `roll` (rzut obiema kostkami 12-ściennymi).
-- **Priorytet drapieżników przed rozmnażaniem:**
-  - Najpierw rozpatrywane są ataki Lisa (`fox` na kostce czerwonej – chroni 1 Mały Pies) oraz Wilka (`wolf` na kostce zielonej – chroni 1 Duży Pies; bez ochrony traci się króliki, owce, świnie i krowy, zachowując konie i małe psy).
-  - Dopiero po rozliczeniu drapieżników naliczany jest przychód z pełnych par: `intdiv($owned + $rolledSymbols, 2)`, ograniczony aktualną dostępnością danego gatunku w banku.
+- **Kolejność rozmnażania przed drapieżnikami:**
+  - Najpierw naliczany jest przychód z pełnych par dla każdego wyrzuconego gatunku hodowlanego: `intdiv($owned + $rolledSymbols, 2)`, ograniczony aktualną dostępnością danego gatunku w banku.
+  - Dopiero po rozmnażaniu rozpatrywane są niezależnie ataki Lisa (`fox` na kostce czerwonej – chroni 1 Mały Pies; bez ochrony liczba królików spada do maksymalnie 1) oraz Wilka (`wolf` na kostce zielonej – chroni 1 Duży Pies; bez ochrony traci się owce, świnie i krowy, zachowując króliki, konie i małe psy).
 - **Warunek zwycięstwa:** Posiadanie jednocześnie co najmniej 1 królika, 1 owcy, 1 świni, 1 krowy i 1 konia na koniec tury aktywnego gracza (psy obronne nie są wymagane do wygranej).
 
 ## 5. Standard Testowania i Jakości Kodu

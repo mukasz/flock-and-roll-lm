@@ -4,6 +4,7 @@ namespace Tests\Unit\Domain\Game;
 
 use App\Domain\Game\Enums\Animal;
 use App\Domain\Game\Enums\DieFace;
+use App\Domain\Game\Services\RandomDiceRoller;
 use PHPUnit\Framework\TestCase;
 
 class DieFaceTest extends TestCase
@@ -55,6 +56,16 @@ class DieFaceTest extends TestCase
         $this->assertSame('Koń', DieFace::Horse->label());
         $this->assertSame('Lis', DieFace::Fox->label());
         $this->assertSame('Wilk', DieFace::Wolf->label());
+    }
+
+    public function test_random_dice_roller_returns_valid_die_faces(): void
+    {
+        $roller = new RandomDiceRoller;
+
+        $result = $roller->roll();
+
+        $this->assertContains($result['green'], DieFace::greenDieFaces());
+        $this->assertContains($result['red'], DieFace::redDieFaces());
     }
 
     /**
