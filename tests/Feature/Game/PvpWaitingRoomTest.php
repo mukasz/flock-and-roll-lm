@@ -199,6 +199,56 @@ class PvpWaitingRoomTest extends TestCase
         $this->assertSame(GameResult::Loss, $player->fresh()->result);
     }
 
+    public function test_non_host_can_abandon_pvp_waiting_room_without_closing_room_or_appearing_in_waiting_list(): void
+    {
+        $host = User::factory()->create(['name' => 'Gospodarz']);
+        $guest = User::factory()->create(['name' => 'Opuszczający']);
+
+        $game = Game::factory()->create([
+            'mode' => GameMode::Pvp,
+            'status' => GameStatus::Waiting,
+            'state' => GameState::initial([1, 2])->toArray(),
+        ]);
+
+        $hostPlayer = GamePlayer::factory()->create([
+            'game_id' => $game->id,
+            'user_id' => $host->id,
+            'seat' => 1,
+            'result' => null,
+        ]);
+
+        $guestPlayer = GamePlayer::factory()->create([
+            'game_id' => $game->id,
+            'user_id' => $guest->id,
+            'seat' => 2,
+            'result' => null,
+        ]);
+
+        $this->actingAs($guest)
+            ->post(route('games.abandon', $game))
+            ->assertRedirect(route('lobby'))
+            ->assertSessionHas('status', 'Gra została opuszczona.');
+
+        $freshGame = $game->fresh();
+        $log = GameState::fromArray($freshGame->state ?? [])->log();
+
+        $this->assertSame(GameStatus::Waiting, $freshGame->status);
+        $this->assertNull($hostPlayer->fresh()->result);
+        $this->assertSame(GameResult::Loss, $guestPlayer->fresh()->result);
+        $this->assertCount(1, $log);
+        $this->assertSame('abandon', $log[0]['type']);
+        $this->assertSame(2, $log[0]['seat']);
+
+        $this->actingAs($host)
+            ->get(route('games.show', $game))
+            ->assertOk()
+            ->assertSee('1 / 5 graczy')
+            ->assertSee('data-test="waiting-player-seat-1"', false)
+            ->assertSee('Gospodarz')
+            ->assertDontSee('data-test="waiting-player-seat-2"', false)
+            ->assertDontSee('Opuszczający');
+    }
+
     public function test_single_player_mode_still_works_unchanged(): void
     {
         $user = User::factory()->create();

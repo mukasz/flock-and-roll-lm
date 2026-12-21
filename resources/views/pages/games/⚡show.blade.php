@@ -89,6 +89,7 @@ new #[Title('Plansza gry')] class extends Component {
     {
         return $this->game->players()
             ->with('user')
+            ->whereNull('result')
             ->orderBy('seat')
             ->get();
     }
@@ -623,8 +624,13 @@ new #[Title('Plansza gry')] class extends Component {
                         if (!input) return;
                         input.focus();
                         input.select();
-                        document.execCommand('copy');
-                        this.markCopied();
+                        try {
+                            if (document.execCommand('copy')) {
+                                this.markCopied();
+                            }
+                        } catch {
+                            // Clipboard copy unavailable; leave link selected for manual copying.
+                        }
                     },
                     markCopied() {
                         if (this.copiedTimer) {

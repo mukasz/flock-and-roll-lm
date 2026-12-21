@@ -57,7 +57,20 @@ class PvpGameStrategy implements GameModeStrategy
      */
     public function abandon(Game $game, GamePlayer $player): void
     {
+        $state = GameState::fromArray($game->state ?? []);
+
         if ($game->status === GameStatus::Waiting && $player->seat !== 1) {
+            $state->appendLog([
+                'turn' => $game->turn_count,
+                'seat' => $player->seat,
+                'type' => 'abandon',
+                'summary' => "Miejsce {$player->seat}: Gracz opuścił poczekalnię.",
+            ]);
+
+            $game->update([
+                'state' => $state->toArray(),
+            ]);
+
             $player->update([
                 'result' => GameResult::Loss,
             ]);
@@ -65,8 +78,16 @@ class PvpGameStrategy implements GameModeStrategy
             return;
         }
 
+        $state->appendLog([
+            'turn' => $game->turn_count,
+            'seat' => $player->seat,
+            'type' => 'abandon',
+            'summary' => "Miejsce {$player->seat}: Gra została opuszczona.",
+        ]);
+
         $game->update([
             'status' => GameStatus::Abandoned,
+            'state' => $state->toArray(),
         ]);
 
         $player->update([

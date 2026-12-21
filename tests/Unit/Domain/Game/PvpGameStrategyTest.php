@@ -69,8 +69,14 @@ class PvpGameStrategyTest extends TestCase
 
         (new PvpGameStrategy)->abandon($game, $player);
 
-        $this->assertSame(GameStatus::Abandoned, $game->fresh()->status);
+        $freshGame = $game->fresh();
+        $log = GameState::fromArray($freshGame->state ?? [])->log();
+
+        $this->assertSame(GameStatus::Abandoned, $freshGame->status);
         $this->assertSame(GameResult::Loss, $player->fresh()->result);
+        $this->assertCount(1, $log);
+        $this->assertSame('abandon', $log[0]['type']);
+        $this->assertSame(1, $log[0]['seat']);
     }
 
     public function test_pvp_strategy_abandon_by_non_host_in_waiting_room_keeps_game_waiting(): void
@@ -96,9 +102,15 @@ class PvpGameStrategyTest extends TestCase
 
         (new PvpGameStrategy)->abandon($game, $guestPlayer);
 
-        $this->assertSame(GameStatus::Waiting, $game->fresh()->status);
+        $freshGame = $game->fresh();
+        $log = GameState::fromArray($freshGame->state ?? [])->log();
+
+        $this->assertSame(GameStatus::Waiting, $freshGame->status);
         $this->assertNull($hostPlayer->fresh()->result);
         $this->assertSame(GameResult::Loss, $guestPlayer->fresh()->result);
+        $this->assertCount(1, $log);
+        $this->assertSame('abandon', $log[0]['type']);
+        $this->assertSame(2, $log[0]['seat']);
     }
 
     public function test_pvp_strategy_resolve_victory_returns_false(): void
