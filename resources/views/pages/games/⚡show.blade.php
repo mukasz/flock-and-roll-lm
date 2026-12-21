@@ -381,6 +381,22 @@ new #[Title('Plansza gry')] class extends Component {
     }
 
     /**
+     * Build JSON-serializable Polish animal labels for Alpine.js trade summary.
+     *
+     * @return array<string, string>
+     */
+    public function animalLabels(): array
+    {
+        $labels = [];
+
+        foreach (Animal::cases() as $animal) {
+            $labels[$animal->value] = $animal->label();
+        }
+
+        return $labels;
+    }
+
+    /**
      * Build initial zeroed quantities map for Alpine.js trade builder.
      *
      * @return array<string, int>
@@ -726,8 +742,15 @@ new #[Title('Plansza gry')] class extends Component {
                         give: @js($this->emptyTradeMap()),
                         receive: @js($this->emptyTradeMap()),
                         values: @js($this->animalRabbitValues()),
+                        labels: @js($this->animalLabels()),
                         herdLimits: @js($herdLimits),
                         bankLimits: @js($bankLimits),
+                        formatSide(map) {
+                            const parts = Object.entries(map)
+                                .filter(([, qty]) => Number(qty) > 0)
+                                .map(([key, qty]) => `${Number(qty)}× ${this.labels[key] ?? key}`);
+                            return parts.length > 0 ? parts.join(', ') : 'brak';
+                        },
                         totalFor(map) {
                             return Object.entries(map).reduce((sum, [key, qty]) => sum + (this.values[key] ?? 0) * (Number(qty) || 0), 0);
                         },
@@ -879,10 +902,20 @@ new #[Title('Plansza gry')] class extends Component {
                             x-bind:class="canSubmit() ? 'border-emerald-300 bg-emerald-50/70 dark:border-emerald-700 dark:bg-emerald-950/30' : 'border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800/50'"
                             data-test="trade-balance-bar"
                         >
-                            <div class="flex flex-wrap items-center gap-3 text-xs font-medium text-zinc-700 dark:text-zinc-200">
-                                <span>Oddajesz: <strong class="tabular-nums" x-text="giveTotal()">0</strong> kr.</span>
-                                <span class="text-zinc-400">·</span>
-                                <span>Otrzymujesz: <strong class="tabular-nums" x-text="receiveTotal()">0</strong> kr.</span>
+                            <div class="flex flex-col gap-1 text-xs text-zinc-700 dark:text-zinc-200">
+                                <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                    <span>
+                                        Oddajesz:
+                                        <strong class="font-semibold" x-text="formatSide(give)">brak</strong>
+                                        <span class="text-zinc-500 dark:text-zinc-400">(wartość: <span class="tabular-nums" x-text="giveTotal()">0</span>)</span>
+                                    </span>
+                                    <span class="text-zinc-400">→</span>
+                                    <span>
+                                        Otrzymujesz:
+                                        <strong class="font-semibold" x-text="formatSide(receive)">brak</strong>
+                                        <span class="text-zinc-500 dark:text-zinc-400">(wartość: <span class="tabular-nums" x-text="receiveTotal()">0</span>)</span>
+                                    </span>
+                                </div>
                                 <span x-show="hasOverlap()" x-cloak class="font-semibold text-red-600 dark:text-red-400">
                                     Nie możesz wymieniać tego samego gatunku.
                                 </span>
