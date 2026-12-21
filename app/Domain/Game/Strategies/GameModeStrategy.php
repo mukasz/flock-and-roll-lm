@@ -38,6 +38,13 @@ interface GameModeStrategy
     public function abandon(Game $game, GamePlayer $player): void;
 
     /**
+     * Check and apply the win condition for the given player according to mode rules.
+     *
+     * Returns true when victory ended the game (stopping further phase/turn transitions).
+     */
+    public function resolveVictory(Game $game, GamePlayer $player): bool;
+
+    /**
      * Finish the current turn and advance the game state according to mode rules.
      */
     public function endTurn(Game $game, GamePlayer $player): void;

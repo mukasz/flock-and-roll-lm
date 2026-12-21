@@ -200,6 +200,38 @@ class GameStateTest extends TestCase
         $this->assertSame($before, $state->toArray());
     }
 
+    public function test_has_winning_herd_returns_true_with_all_five_farm_animals_without_dogs(): void
+    {
+        $state = GameState::initial([1]);
+        $state->transferFromBank(1, Animal::Sheep, 1);
+        $state->transferFromBank(1, Animal::Pig, 1);
+        $state->transferFromBank(1, Animal::Cow, 1);
+        $state->transferFromBank(1, Animal::Horse, 1);
+
+        $this->assertSame(0, $state->herdCount(1, Animal::SmallDog));
+        $this->assertSame(0, $state->herdCount(1, Animal::BigDog));
+        $this->assertTrue($state->hasWinningHerd(1));
+    }
+
+    public function test_has_winning_herd_returns_false_when_any_required_species_is_missing(): void
+    {
+        foreach (GameState::VICTORY_ANIMALS as $missingAnimal) {
+            $state = GameState::initial([1]);
+            $state->transferFromBank(1, Animal::Sheep, 1);
+            $state->transferFromBank(1, Animal::Pig, 1);
+            $state->transferFromBank(1, Animal::Cow, 1);
+            $state->transferFromBank(1, Animal::Horse, 1);
+            $state->transferFromBank(1, Animal::SmallDog, 1);
+            $state->transferFromBank(1, Animal::BigDog, 1);
+            $state->transferToBank(1, $missingAnimal, 1);
+
+            $this->assertFalse(
+                $state->hasWinningHerd(1),
+                "Expected hasWinningHerd to return false when missing {$missingAnimal->value}."
+            );
+        }
+    }
+
     /**
      * @param  list<int>  $seats
      */

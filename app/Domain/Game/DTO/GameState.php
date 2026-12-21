@@ -9,6 +9,19 @@ use InvalidArgumentException;
 class GameState
 {
     /**
+     * Farm animal species required (at least 1 each) to win the game.
+     *
+     * @var list<Animal>
+     */
+    public const VICTORY_ANIMALS = [
+        Animal::Rabbit,
+        Animal::Sheep,
+        Animal::Pig,
+        Animal::Cow,
+        Animal::Horse,
+    ];
+
+    /**
      * @param  array<string, int>  $bank
      * @param  array<int, array<string, int>>  $seats
      * @param  array<string, mixed>  $extra
@@ -135,6 +148,22 @@ class GameState
     public function hasSeat(int $seat): bool
     {
         return array_key_exists($seat, $this->seats);
+    }
+
+    /**
+     * Determine whether the given seat owns at least one of every farm animal required to win.
+     */
+    public function hasWinningHerd(int $seat): bool
+    {
+        $this->assertSeatExists($seat);
+
+        foreach (self::VICTORY_ANIMALS as $animal) {
+            if (($this->seats[$seat][$animal->value] ?? 0) < 1) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

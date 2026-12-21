@@ -3,6 +3,8 @@
 use App\Domain\Game\DTO\GameState;
 use App\Domain\Game\Enums\Animal;
 use App\Domain\Game\Enums\DieFace;
+use App\Domain\Game\Enums\GameMode;
+use App\Domain\Game\Enums\GameResult;
 use App\Domain\Game\Enums\GameStatus;
 use App\Domain\Game\Enums\TurnPhase;
 use App\Models\Game;
@@ -49,6 +51,16 @@ new #[Title('Plansza gry')] class extends Component {
         return $this->game->status === GameStatus::InProgress
             && $this->currentPlayer->result === null
             && $this->game->current_seat === $this->currentPlayer->seat;
+    }
+
+    /**
+     * Determine whether the current player has won this single-player game.
+     */
+    public function hasWonSinglePlayer(): bool
+    {
+        return $this->game->mode === GameMode::Single
+            && $this->game->status === GameStatus::Finished
+            && $this->currentPlayer->result === GameResult::Win;
     }
 
     /**
@@ -145,7 +157,58 @@ new #[Title('Plansza gry')] class extends Component {
         <div class="flex items-center gap-3">
             <flux:badge size="sm">{{ $game->status->label() }}</flux:badge>
 
-            @if ($this->canAbandon())
+            @if ($this->hasWonSinglePlayer())
+        <div
+            x-data="{ showVictoryModal: true }"
+            x-show="showVictoryModal"
+            x-cloak
+            x-on:keydown.escape.window="showVictoryModal = false"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/60 p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="victory-modal-title"
+            data-test="victory-modal"
+        >
+            <div
+                class="w-full max-w-md space-y-6 rounded-2xl border border-emerald-200 bg-white p-6 shadow-xl dark:border-emerald-800 dark:bg-zinc-900"
+                x-on:click.outside="showVictoryModal = false"
+            >
+                <div class="space-y-2">
+                    <flux:badge color="emerald" size="sm">Zwycięstwo</flux:badge>
+                    <flux:heading id="victory-modal-title" size="xl">Gratulacje! Wygrałeś!</flux:heading>
+                    <flux:subheading>
+                        Skompletowałeś całe stado wszystkich 5 gatunków hodowlanych: królika, owcę, świnię, krowę i konia.
+                    </flux:subheading>
+                </div>
+
+                <div class="rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-700 dark:bg-zinc-800/70">
+                    <flux:text class="text-xs uppercase text-zinc-500 dark:text-zinc-400">Liczba rozegranych tur</flux:text>
+                    <flux:heading size="xl" class="mt-1">{{ $game->turn_count }}</flux:heading>
+                </div>
+
+                <div class="flex flex-wrap justify-end gap-3">
+                    <flux:button
+                        variant="ghost"
+                        type="button"
+                        x-on:click="showVictoryModal = false"
+                        data-test="close-victory-modal"
+                    >
+                        Zobacz planszę
+                    </flux:button>
+
+                    <flux:button
+                        variant="primary"
+                        href="{{ route('lobby') }}"
+                        data-test="victory-lobby-link"
+                    >
+                        Wróć do lobby
+                    </flux:button>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    @if ($this->canAbandon())
                 <flux:modal.trigger name="abandon-game">
                     <flux:button variant="danger" size="sm" data-test="open-abandon-game-modal">
                         Opuść grę
@@ -351,6 +414,57 @@ new #[Title('Plansza gry')] class extends Component {
                 <div class="rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-800 dark:bg-red-950/40">
                     <flux:text class="text-xs uppercase text-red-700 dark:text-red-300">Kostka czerwona</flux:text>
                     <flux:heading size="lg" class="mt-1">{{ $this->formatRollSymbol($lastRoll['red']) }}</flux:heading>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    @if ($this->hasWonSinglePlayer())
+        <div
+            x-data="{ showVictoryModal: true }"
+            x-show="showVictoryModal"
+            x-cloak
+            x-on:keydown.escape.window="showVictoryModal = false"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/60 p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="victory-modal-title"
+            data-test="victory-modal"
+        >
+            <div
+                class="w-full max-w-md space-y-6 rounded-2xl border border-emerald-200 bg-white p-6 shadow-xl dark:border-emerald-800 dark:bg-zinc-900"
+                x-on:click.outside="showVictoryModal = false"
+            >
+                <div class="space-y-2">
+                    <flux:badge color="emerald" size="sm">Zwycięstwo</flux:badge>
+                    <flux:heading id="victory-modal-title" size="xl">Gratulacje! Wygrałeś!</flux:heading>
+                    <flux:subheading>
+                        Skompletowałeś całe stado wszystkich 5 gatunków hodowlanych: królika, owcę, świnię, krowę i konia.
+                    </flux:subheading>
+                </div>
+
+                <div class="rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-700 dark:bg-zinc-800/70">
+                    <flux:text class="text-xs uppercase text-zinc-500 dark:text-zinc-400">Liczba rozegranych tur</flux:text>
+                    <flux:heading size="xl" class="mt-1">{{ $game->turn_count }}</flux:heading>
+                </div>
+
+                <div class="flex flex-wrap justify-end gap-3">
+                    <flux:button
+                        variant="ghost"
+                        type="button"
+                        x-on:click="showVictoryModal = false"
+                        data-test="close-victory-modal"
+                    >
+                        Zobacz planszę
+                    </flux:button>
+
+                    <flux:button
+                        variant="primary"
+                        href="{{ route('lobby') }}"
+                        data-test="victory-lobby-link"
+                    >
+                        Wróć do lobby
+                    </flux:button>
                 </div>
             </div>
         </div>
