@@ -39,12 +39,4 @@ class CannotJoinGameException extends DomainException
     {
         return new self("Pokój jest pełny (maksymalnie {$maxPlayers} graczy).");
     }
-
-    /**
-     * Create an exception when a user tries to rejoin a waiting room they already left.
-     */
-    public static function alreadyLeft(): self
-    {
-        return new self('Opuściłeś już ten pokój i nie możesz do niego wrócić.');
-    }
 }

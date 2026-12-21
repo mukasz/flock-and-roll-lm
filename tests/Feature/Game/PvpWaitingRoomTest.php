@@ -3,6 +3,7 @@
 namespace Tests\Feature\Game;
 
 use App\Domain\Game\DTO\GameState;
+use App\Domain\Game\Enums\Animal;
 use App\Domain\Game\Enums\GameMode;
 use App\Domain\Game\Enums\GameResult;
 use App\Domain\Game\Enums\GameStatus;
@@ -230,11 +231,14 @@ class PvpWaitingRoomTest extends TestCase
             ->assertSessionHas('status', 'Gra została opuszczona.');
 
         $freshGame = $game->fresh();
-        $log = GameState::fromArray($freshGame->state ?? [])->log();
+        $state = GameState::fromArray($freshGame->state ?? []);
+        $log = $state->log();
 
         $this->assertSame(GameStatus::Waiting, $freshGame->status);
         $this->assertNull($hostPlayer->fresh()->result);
-        $this->assertSame(GameResult::Loss, $guestPlayer->fresh()->result);
+        $this->assertDatabaseMissing('game_players', ['id' => $guestPlayer->id]);
+        $this->assertFalse($state->hasSeat(2));
+        $this->assertSame(Animal::Rabbit->bankLimit() - 1, $state->bankCount(Animal::Rabbit));
         $this->assertCount(1, $log);
         $this->assertSame('abandon', $log[0]['type']);
         $this->assertSame(2, $log[0]['seat']);

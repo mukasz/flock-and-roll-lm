@@ -86,6 +86,7 @@ class PvpGameStrategyTest extends TestCase
         $game = Game::factory()->create([
             'mode' => GameMode::Pvp,
             'status' => GameStatus::Waiting,
+            'state' => GameState::initial([1, 2])->toArray(),
         ]);
         $hostPlayer = GamePlayer::factory()->create([
             'game_id' => $game->id,
@@ -103,11 +104,14 @@ class PvpGameStrategyTest extends TestCase
         (new PvpGameStrategy)->abandon($game, $guestPlayer);
 
         $freshGame = $game->fresh();
-        $log = GameState::fromArray($freshGame->state ?? [])->log();
+        $state = GameState::fromArray($freshGame->state ?? []);
+        $log = $state->log();
 
         $this->assertSame(GameStatus::Waiting, $freshGame->status);
         $this->assertNull($hostPlayer->fresh()->result);
-        $this->assertSame(GameResult::Loss, $guestPlayer->fresh()->result);
+        $this->assertDatabaseMissing('game_players', ['id' => $guestPlayer->id]);
+        $this->assertFalse($state->hasSeat(2));
+        $this->assertSame(59, $state->bankCount(Animal::Rabbit));
         $this->assertCount(1, $log);
         $this->assertSame('abandon', $log[0]['type']);
         $this->assertSame(2, $log[0]['seat']);

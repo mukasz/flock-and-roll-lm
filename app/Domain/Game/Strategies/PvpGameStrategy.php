@@ -53,13 +53,14 @@ class PvpGameStrategy implements GameModeStrategy
     }
 
     /**
-     * Abandon a PvP room: host closes the waiting room; a non-host only records a loss for themselves.
+     * Abandon a PvP room: host closes the waiting room; a non-host leaves and frees their seat.
      */
     public function abandon(Game $game, GamePlayer $player): void
     {
         $state = GameState::fromArray($game->state ?? []);
 
         if ($game->status === GameStatus::Waiting && $player->seat !== 1) {
+            $state->removeSeat($player->seat);
             $state->appendLog([
                 'turn' => $game->turn_count,
                 'seat' => $player->seat,
@@ -71,9 +72,7 @@ class PvpGameStrategy implements GameModeStrategy
                 'state' => $state->toArray(),
             ]);
 
-            $player->update([
-                'result' => GameResult::Loss,
-            ]);
+            $player->delete();
 
             return;
         }

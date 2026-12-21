@@ -269,6 +269,27 @@ class GameStateTest extends TestCase
         $state->addSeat(1);
     }
 
+    public function test_remove_seat_returns_all_animals_to_bank_and_deletes_seat(): void
+    {
+        $state = GameState::initial([1, 2]);
+        $state->transferFromBank(2, Animal::Sheep, 2);
+
+        $state->removeSeat(2);
+
+        $this->assertFalse($state->hasSeat(2));
+        $this->assertSame(59, $state->bankCount(Animal::Rabbit));
+        $this->assertSame(24, $state->bankCount(Animal::Sheep));
+        $this->assertTotalPoolMatchesLimits($state, [1]);
+    }
+
+    public function test_remove_seat_throws_for_unknown_seat(): void
+    {
+        $state = GameState::initial([1]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $state->removeSeat(99);
+    }
+
     /**
      * @param  list<int>  $seats
      */

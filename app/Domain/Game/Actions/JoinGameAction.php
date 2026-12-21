@@ -35,10 +35,6 @@ class JoinGameAction
                 ->first();
 
             if ($existingPlayer instanceof GamePlayer) {
-                if ($existingPlayer->result !== null) {
-                    throw CannotJoinGameException::alreadyLeft();
-                }
-
                 return $lockedGame;
             }
 

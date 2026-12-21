@@ -5,7 +5,6 @@ namespace Tests\Feature\Game;
 use App\Domain\Game\DTO\GameState;
 use App\Domain\Game\Enums\Animal;
 use App\Domain\Game\Enums\GameMode;
-use App\Domain\Game\Enums\GameResult;
 use App\Domain\Game\Enums\GameStatus;
 use App\Models\Game;
 use App\Models\GamePlayer;
@@ -206,7 +205,7 @@ class JoinGameTest extends TestCase
         $this->assertCount(1, $state->log());
     }
 
-    public function test_player_who_already_left_waiting_room_cannot_rejoin_it(): void
+    public function test_player_who_left_waiting_room_frees_seat_and_can_rejoin(): void
     {
         $host = User::factory()->create();
         $guest = User::factory()->create();
@@ -220,21 +219,30 @@ class JoinGameTest extends TestCase
             ->post(route('games.abandon', $game))
             ->assertRedirect(route('lobby'));
 
-        $this->assertSame(
-            GameResult::Loss,
-            GamePlayer::query()
-                ->where('game_id', $game->id)
-                ->where('user_id', $guest->id)
-                ->firstOrFail()
-                ->result
-        );
+        $this->assertDatabaseMissing('game_players', [
+            'game_id' => $game->id,
+            'user_id' => $guest->id,
+        ]);
+
+        $afterLeaveState = GameState::fromArray($game->fresh()->state ?? []);
+        $this->assertFalse($afterLeaveState->hasSeat(2));
+        $this->assertSame(Animal::Rabbit->bankLimit() - 1, $afterLeaveState->bankCount(Animal::Rabbit));
 
         $this->actingAs($guest)
             ->get(route('games.join', ['code' => $game->code]))
-            ->assertRedirect(route('lobby'))
-            ->assertSessionHas('error', 'Opuściłeś już ten pokój i nie możesz do niego wrócić.');
+            ->assertRedirect(route('games.show', $game));
 
+        $rejoinedPlayer = GamePlayer::query()
+            ->where('game_id', $game->id)
+            ->where('user_id', $guest->id)
+            ->firstOrFail();
+
+        $afterRejoinState = GameState::fromArray($game->fresh()->state ?? []);
+
+        $this->assertSame(2, $rejoinedPlayer->seat);
+        $this->assertNull($rejoinedPlayer->result);
         $this->assertSame(2, GamePlayer::query()->where('game_id', $game->id)->count());
+        $this->assertSame(Animal::Rabbit->bankLimit() - 2, $afterRejoinState->bankCount(Animal::Rabbit));
     }
 
     public function test_waiting_room_renders_polling_and_updated_player_list_after_guest_joins(): void

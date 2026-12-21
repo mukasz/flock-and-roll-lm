@@ -168,6 +168,24 @@ class GameState
     }
 
     /**
+     * Remove a seat from the game state after returning all of its animals to the bank.
+     */
+    public function removeSeat(int $seat): void
+    {
+        $this->assertSeatExists($seat);
+
+        foreach (Animal::cases() as $animal) {
+            $count = $this->seats[$seat][$animal->value] ?? 0;
+
+            if ($count > 0) {
+                $this->transferToBank($seat, $animal, $count);
+            }
+        }
+
+        unset($this->seats[$seat]);
+    }
+
+    /**
      * Determine whether the given seat owns at least one of every farm animal required to win.
      */
     public function hasWinningHerd(int $seat): bool
