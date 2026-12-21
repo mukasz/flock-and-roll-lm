@@ -6,9 +6,11 @@ use App\Domain\Game\Actions\AbandonGameAction;
 use App\Domain\Game\Actions\AdvancePhaseAction;
 use App\Domain\Game\Actions\CreateGameAction;
 use App\Domain\Game\Actions\JoinGameAction;
+use App\Domain\Game\Actions\StartGameAction;
 use App\Domain\Game\Exceptions\CannotAbandonGameException;
 use App\Domain\Game\Exceptions\CannotAdvancePhaseException;
 use App\Domain\Game\Exceptions\CannotJoinGameException;
+use App\Domain\Game\Exceptions\CannotStartGameException;
 use App\Domain\Game\Exceptions\InsufficientAnimalsException;
 use App\Domain\Game\Exceptions\InvalidTradeException;
 use App\Http\Requests\GameActionRequest;
@@ -46,6 +48,25 @@ class GameController extends Controller
         } catch (CannotJoinGameException $exception) {
             return redirect()
                 ->route('lobby')
+                ->with('error', $exception->getMessage());
+        }
+
+        return redirect()->route('games.show', $game);
+    }
+
+    /**
+     * Start a waiting PvP room by its host and redirect back to the board.
+     */
+    public function start(Request $request, Game $game, StartGameAction $action): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+
+        try {
+            $action->execute($game, $user);
+        } catch (CannotStartGameException $exception) {
+            return redirect()
+                ->route('games.show', $game)
                 ->with('error', $exception->getMessage());
         }
 

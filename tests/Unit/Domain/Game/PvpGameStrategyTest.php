@@ -7,6 +7,7 @@ use App\Domain\Game\Enums\Animal;
 use App\Domain\Game\Enums\GameMode;
 use App\Domain\Game\Enums\GameResult;
 use App\Domain\Game\Enums\GameStatus;
+use App\Domain\Game\Enums\TurnPhase;
 use App\Domain\Game\Exceptions\CannotAdvancePhaseException;
 use App\Domain\Game\Strategies\PvpGameStrategy;
 use App\Models\Game;
@@ -117,12 +118,13 @@ class PvpGameStrategyTest extends TestCase
         $this->assertSame(2, $log[0]['seat']);
     }
 
-    public function test_pvp_strategy_resolve_victory_returns_false(): void
+    public function test_pvp_strategy_resolve_victory_returns_false_without_winning_herd(): void
     {
         $user = User::factory()->create();
         $game = Game::factory()->create([
             'mode' => GameMode::Pvp,
-            'status' => GameStatus::Waiting,
+            'status' => GameStatus::InProgress,
+            'state' => GameState::initial([1])->toArray(),
         ]);
         $player = GamePlayer::factory()->create([
             'game_id' => $game->id,
@@ -132,8 +134,123 @@ class PvpGameStrategyTest extends TestCase
         ]);
 
         $this->assertFalse((new PvpGameStrategy)->resolveVictory($game, $player));
-        $this->assertSame(GameStatus::Waiting, $game->fresh()->status);
+        $this->assertSame(GameStatus::InProgress, $game->fresh()->status);
         $this->assertNull($player->fresh()->result);
+    }
+
+    public function test_pvp_strategy_resolve_victory_finishes_game_with_win_and_losses_for_other_active_players(): void
+    {
+        $state = GameState::initial([1, 2, 3]);
+        $state->transferFromBank(1, Animal::Sheep, 1);
+        $state->transferFromBank(1, Animal::Pig, 1);
+        $state->transferFromBank(1, Animal::Cow, 1);
+        $state->transferFromBank(1, Animal::Horse, 1);
+
+        $game = Game::factory()->create([
+            'mode' => GameMode::Pvp,
+            'status' => GameStatus::InProgress,
+            'turn_count' => 4,
+            'current_seat' => 1,
+            'state' => $state->toArray(),
+        ]);
+
+        $winner = GamePlayer::factory()->create([
+            'game_id' => $game->id,
+            'seat' => 1,
+            'result' => null,
+        ]);
+        $activeOpponent = GamePlayer::factory()->create([
+            'game_id' => $game->id,
+            'seat' => 2,
+            'result' => null,
+        ]);
+        $alreadyFinishedOpponent = GamePlayer::factory()->create([
+            'game_id' => $game->id,
+            'seat' => 3,
+            'result' => GameResult::Draw,
+        ]);
+
+        $won = (new PvpGameStrategy)->resolveVictory($game, $winner);
+
+        $this->assertTrue($won);
+
+        $freshGame = $game->fresh();
+        $log = GameState::fromArray($freshGame->state ?? [])->log();
+
+        $this->assertSame(GameStatus::Finished, $freshGame->status);
+        $this->assertSame(GameResult::Win, $winner->fresh()->result);
+        $this->assertSame(GameResult::Loss, $activeOpponent->fresh()->result);
+        $this->assertSame(GameResult::Draw, $alreadyFinishedOpponent->fresh()->result);
+        $this->assertCount(1, $log);
+        $this->assertSame('win', $log[0]['type']);
+        $this->assertSame(1, $log[0]['seat']);
+        $this->assertSame(4, $log[0]['turn']);
+    }
+
+    public function test_pvp_strategy_end_turn_cycles_through_three_active_players_and_increments_turn_after_full_round(): void
+    {
+        $game = Game::factory()->create([
+            'mode' => GameMode::Pvp,
+            'status' => GameStatus::InProgress,
+            'phase' => TurnPhase::Roll,
+            'turn_count' => 1,
+            'current_seat' => 1,
+            'state' => GameState::initial([1, 2, 3])->toArray(),
+        ]);
+
+        $player1 = GamePlayer::factory()->create(['game_id' => $game->id, 'seat' => 1, 'result' => null]);
+        $player2 = GamePlayer::factory()->create(['game_id' => $game->id, 'seat' => 2, 'result' => null]);
+        $player3 = GamePlayer::factory()->create(['game_id' => $game->id, 'seat' => 3, 'result' => null]);
+
+        $strategy = new PvpGameStrategy;
+
+        $strategy->endTurn($game, $player1);
+        $game->refresh();
+        $this->assertSame(2, $game->current_seat);
+        $this->assertSame(1, $game->turn_count);
+        $this->assertSame(TurnPhase::Trade, $game->phase);
+
+        $game->update(['phase' => TurnPhase::Roll]);
+        $strategy->endTurn($game, $player2);
+        $game->refresh();
+        $this->assertSame(3, $game->current_seat);
+        $this->assertSame(1, $game->turn_count);
+        $this->assertSame(TurnPhase::Trade, $game->phase);
+
+        $game->update(['phase' => TurnPhase::Roll]);
+        $strategy->endTurn($game, $player3);
+        $game->refresh();
+        $this->assertSame(1, $game->current_seat);
+        $this->assertSame(2, $game->turn_count);
+        $this->assertSame(TurnPhase::Trade, $game->phase);
+    }
+
+    public function test_pvp_strategy_end_turn_skips_inactive_players_with_result(): void
+    {
+        $game = Game::factory()->create([
+            'mode' => GameMode::Pvp,
+            'status' => GameStatus::InProgress,
+            'phase' => TurnPhase::Roll,
+            'turn_count' => 2,
+            'current_seat' => 1,
+            'state' => GameState::initial([1, 2, 3])->toArray(),
+        ]);
+
+        $player1 = GamePlayer::factory()->create(['game_id' => $game->id, 'seat' => 1, 'result' => null]);
+        GamePlayer::factory()->create(['game_id' => $game->id, 'seat' => 2, 'result' => GameResult::Loss]);
+        $player3 = GamePlayer::factory()->create(['game_id' => $game->id, 'seat' => 3, 'result' => null]);
+
+        $strategy = new PvpGameStrategy;
+
+        $strategy->endTurn($game, $player1);
+        $game->refresh();
+        $this->assertSame(3, $game->current_seat);
+        $this->assertSame(2, $game->turn_count);
+
+        $strategy->endTurn($game, $player3);
+        $game->refresh();
+        $this->assertSame(1, $game->current_seat);
+        $this->assertSame(3, $game->turn_count);
     }
 
     public function test_pvp_strategy_end_turn_throws_exception_for_waiting_game(): void
