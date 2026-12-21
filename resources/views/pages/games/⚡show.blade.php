@@ -126,6 +126,16 @@ new #[Title('Plansza gry')] class extends Component {
         </div>
     @endif
 
+    @if ($errors->any())
+        <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/50 dark:text-red-300" data-test="game-validation-alert">
+            <ul class="list-disc space-y-1 pl-5">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
             <flux:heading size="xl">Partia {{ $game->code }}</flux:heading>
@@ -178,18 +188,39 @@ new #[Title('Plansza gry')] class extends Component {
             </div>
         </div>
 
-        <div class="rounded-xl border border-zinc-200 bg-white p-6 dark:border-zinc-700 dark:bg-zinc-800" data-test="bank-panel">
-            <flux:heading size="lg">Bank</flux:heading>
-            <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                @foreach (Animal::cases() as $animal)
-                    <div
-                        class="rounded-lg border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-700 dark:bg-zinc-900/50"
-                        data-test="bank-{{ $animal->value }}"
-                    >
-                        <flux:text class="text-xs text-zinc-500 dark:text-zinc-400">{{ $animal->label() }}</flux:text>
-                        <flux:heading size="lg" class="mt-1">{{ $this->bankCount($animal) }}</flux:heading>
-                    </div>
-                @endforeach
+        <div class="flex flex-col gap-3" x-data="{ showBank: false }">
+            <div class="flex items-center justify-end">
+                <flux:button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    data-test="toggle-bank-button"
+                    x-on:click="showBank = ! showBank"
+                    x-bind:aria-expanded="showBank.toString()"
+                    x-text="showBank ? 'Ukryj bank' : 'Pokaż bank'"
+                >
+                    Pokaż bank
+                </flux:button>
+            </div>
+
+            <div
+                class="rounded-xl border border-zinc-200 bg-white p-6 dark:border-zinc-700 dark:bg-zinc-800"
+                data-test="bank-panel"
+                x-show="showBank"
+                x-cloak
+            >
+                <flux:heading size="lg">Bank</flux:heading>
+                <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    @foreach (Animal::cases() as $animal)
+                        <div
+                            class="rounded-lg border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-700 dark:bg-zinc-900/50"
+                            data-test="bank-{{ $animal->value }}"
+                        >
+                            <flux:text class="text-xs text-zinc-500 dark:text-zinc-400">{{ $animal->label() }}</flux:text>
+                            <flux:heading size="lg" class="mt-1">{{ $this->bankCount($animal) }}</flux:heading>
+                        </div>
+                    @endforeach
+                </div>
             </div>
         </div>
     </div>
@@ -197,18 +228,82 @@ new #[Title('Plansza gry')] class extends Component {
     @if ($this->canAct())
         <div class="rounded-xl border border-zinc-200 bg-white p-6 dark:border-zinc-700 dark:bg-zinc-800" data-test="turn-action-panel">
             @if ($game->phase === TurnPhase::Trade)
-                <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div class="flex flex-col gap-6">
                     <div>
                         <flux:heading size="lg">Faza wymiany</flux:heading>
-                        <flux:subheading>Wymiany z bankiem nie są jeszcze dostępne. Zatwierdź fazę wymiany, aby przejść do rzutu kośćmi.</flux:subheading>
+                        <flux:subheading>Wybierz zwierzęta, które chcesz oddać i otrzymać z banku (wartości podane w królikach), lub pomiń wymianę.</flux:subheading>
                     </div>
 
-                    <form method="POST" action="{{ route('games.action', $game) }}">
+                    <form method="POST" action="{{ route('games.action', $game) }}" class="space-y-6" data-test="trade-form">
                         @csrf
-                        <flux:button variant="primary" type="submit" data-test="confirm-trade-button">
-                            Zatwierdź wymianę
-                        </flux:button>
+
+                        <div class="grid gap-6 md:grid-cols-2">
+                            <div class="space-y-3 rounded-lg border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-700 dark:bg-zinc-900/40">
+                                <flux:heading size="sm">Oddajesz</flux:heading>
+
+                                <div class="space-y-2">
+                                    @foreach (Animal::cases() as $animal)
+                                        <div class="flex items-center justify-between gap-3">
+                                            <label for="give-{{ $animal->value }}" class="flex flex-col text-sm text-zinc-700 dark:text-zinc-200">
+                                                <span>{{ $animal->label() }} ({{ $animal->rabbitValue() }})</span>
+                                                <span class="text-xs text-zinc-500 dark:text-zinc-400">Posiadasz: {{ $this->playerHerdCount($animal) }}</span>
+                                            </label>
+
+                                            <input
+                                                id="give-{{ $animal->value }}"
+                                                name="give[{{ $animal->value }}]"
+                                                type="number"
+                                                min="0"
+                                                step="1"
+                                                value="{{ old("give.{$animal->value}", 0) }}"
+                                                class="w-24 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-right text-sm text-zinc-900 shadow-xs focus:border-zinc-500 focus:outline-none dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100"
+                                            >
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+
+                            <div class="space-y-3 rounded-lg border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-700 dark:bg-zinc-900/40">
+                                <flux:heading size="sm">Otrzymujesz</flux:heading>
+
+                                <div class="space-y-2">
+                                    @foreach (Animal::cases() as $animal)
+                                        <div class="flex items-center justify-between gap-3">
+                                            <label for="receive-{{ $animal->value }}" class="text-sm text-zinc-700 dark:text-zinc-200">
+                                                {{ $animal->label() }} ({{ $animal->rabbitValue() }})
+                                            </label>
+
+                                            <input
+                                                id="receive-{{ $animal->value }}"
+                                                name="receive[{{ $animal->value }}]"
+                                                type="number"
+                                                min="0"
+                                                step="1"
+                                                value="{{ old("receive.{$animal->value}", 0) }}"
+                                                class="w-24 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-right text-sm text-zinc-900 shadow-xs focus:border-zinc-500 focus:outline-none dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100"
+                                            >
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-end gap-3">
+                            <flux:button variant="primary" type="submit" data-test="confirm-trade-button">
+                                Zatwierdź wymianę
+                            </flux:button>
+                        </div>
                     </form>
+
+                    <div class="flex justify-end border-t border-zinc-200 pt-4 dark:border-zinc-700">
+                        <form method="POST" action="{{ route('games.action', $game) }}">
+                            @csrf
+                            <input type="hidden" name="skip" value="1">
+                            <flux:button variant="ghost" type="submit" data-test="skip-trade-button">
+                                Pomiń wymianę
+                            </flux:button>
+                        </form>
+                    </div>
                 </div>
             @elseif ($game->phase === TurnPhase::Roll)
                 <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
