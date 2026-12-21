@@ -17,6 +17,7 @@ use App\Domain\Game\Services\TradeService;
 use App\Models\Game;
 use App\Models\GamePlayer;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -64,12 +65,41 @@ new #[Title('Plansza gry')] class extends Component {
     }
 
     /**
+     * Determine whether the authenticated participant is the room host (seat 1).
+     */
+    public function isHost(): bool
+    {
+        return $this->currentPlayer->seat === 1;
+    }
+
+    /**
+     * Build the shareable invite URL for joining the PvP waiting room.
+     */
+    public function inviteUrl(): string
+    {
+        return url('/games/join/'.$this->game->code);
+    }
+
+    /**
+     * Get players currently seated in the room ordered by seat number.
+     *
+     * @return Collection<int, GamePlayer>
+     */
+    public function waitingPlayers(): Collection
+    {
+        return $this->game->players()
+            ->with('user')
+            ->orderBy('seat')
+            ->get();
+    }
+
+    /**
      * Determine whether the component should poll for updates (prepared for M4 PvP mode).
      */
     public function shouldPoll(): bool
     {
         return $this->game->mode === GameMode::Pvp
-            && $this->game->status === GameStatus::InProgress;
+            && $this->game->status->isActive();
     }
 
     /**
@@ -446,12 +476,15 @@ new #[Title('Plansza gry')] class extends Component {
 }; ?>
 
 @php
-    $quickTrades = $this->canAct() && $game->phase === TurnPhase::Trade ? $this->availableQuickTrades() : [];
-    $ownedAnimals = $this->ownedAnimals();
-    $lastRoll = $this->lastRoll();
+    $isWaiting = $game->status === GameStatus::Waiting;
+    $waitingPlayers = $isWaiting ? $this->waitingPlayers() : collect();
+    $inviteUrl = $isWaiting ? $this->inviteUrl() : '';
+    $quickTrades = ! $isWaiting && $this->canAct() && $game->phase === TurnPhase::Trade ? $this->availableQuickTrades() : [];
+    $ownedAnimals = $isWaiting ? [] : $this->ownedAnimals();
+    $lastRoll = $isWaiting ? null : $this->lastRoll();
     $lastRollSummary = $lastRoll ? $this->lastRollSummary() : null;
-    $herdLimits = $this->herdCountsMap();
-    $bankLimits = $this->bankCountsMap();
+    $herdLimits = $isWaiting ? [] : $this->herdCountsMap();
+    $bankLimits = $isWaiting ? [] : $this->bankCountsMap();
     $tradeBuilderKey = 'trade-builder-'.$game->turn_count.'-'.$game->current_seat.'-'.md5((string) json_encode([$herdLimits, $bankLimits]));
 @endphp
 
@@ -498,9 +531,11 @@ new #[Title('Plansza gry')] class extends Component {
                 {{ $game->code }}
             </span>
 
-            <span class="rounded-md bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
-                Tura {{ $game->turn_count }}
-            </span>
+            @if (! $isWaiting)
+                <span class="rounded-md bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+                    Tura {{ $game->turn_count }}
+                </span>
+            @endif
 
             @if ($game->status === GameStatus::InProgress)
                 <flux:badge size="sm" :color="$game->phase === TurnPhase::Trade ? 'amber' : 'emerald'" data-test="game-phase-badge">
@@ -514,17 +549,19 @@ new #[Title('Plansza gry')] class extends Component {
         </div>
 
         <div class="flex items-center gap-1.5">
-            <flux:modal.trigger name="bank-panel">
-                <flux:button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    icon="building-library"
-                    data-test="toggle-bank-button"
-                >
-                    Bank
-                </flux:button>
-            </flux:modal.trigger>
+            @if (! $isWaiting)
+                <flux:modal.trigger name="bank-panel">
+                    <flux:button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        icon="building-library"
+                        data-test="toggle-bank-button"
+                    >
+                        Bank
+                    </flux:button>
+                </flux:modal.trigger>
+            @endif
 
             @if ($this->canAbandon())
                 <flux:modal.trigger name="abandon-game">
@@ -544,6 +581,145 @@ new #[Title('Plansza gry')] class extends Component {
         </div>
     </header>
 
+    @if ($isWaiting)
+        {{-- Waiting room panel --}}
+        <div
+            class="space-y-6 rounded-xl border border-zinc-200 bg-white p-5 shadow-xs dark:border-zinc-700 dark:bg-zinc-900/60 sm:p-6"
+            data-test="waiting-room-panel"
+        >
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <flux:heading size="lg">Poczekalnia</flux:heading>
+                    <flux:subheading>
+                        Udostępnij link zaproszenia znajomym. Gra obsługuje od 2 do 5 graczy.
+                    </flux:subheading>
+                </div>
+
+                <flux:badge size="sm" data-test="waiting-players-count">
+                    {{ $waitingPlayers->count() }} / 5 graczy
+                </flux:badge>
+            </div>
+
+            {{-- Invite link --}}
+            <div
+                class="space-y-2 rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-700 dark:bg-zinc-800/60"
+                x-data="{
+                    inviteUrl: @js($inviteUrl),
+                    copied: false,
+                    copyLink() {
+                        if (navigator.clipboard && navigator.clipboard.writeText) {
+                            navigator.clipboard.writeText(this.inviteUrl).then(() => {
+                                this.markCopied();
+                            }).catch(() => {
+                                this.fallbackCopy();
+                            });
+                            return;
+                        }
+                        this.fallbackCopy();
+                    },
+                    fallbackCopy() {
+                        const input = this.$refs.inviteInput;
+                        if (!input) return;
+                        input.focus();
+                        input.select();
+                        document.execCommand('copy');
+                        this.markCopied();
+                    },
+                    markCopied() {
+                        this.copied = true;
+                        setTimeout(() => { this.copied = false; }, 2000);
+                    }
+                }"
+            >
+                <label for="invite-link-input" class="block text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+                    Link zaproszenia
+                </label>
+
+                <div class="flex flex-col gap-2 sm:flex-row">
+                    <input
+                        id="invite-link-input"
+                        x-ref="inviteInput"
+                        type="text"
+                        readonly
+                        value="{{ $inviteUrl }}"
+                        data-test="invite-link-input"
+                        class="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 font-mono text-sm text-zinc-800 focus:outline-none dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100"
+                    />
+
+                    <flux:button
+                        type="button"
+                        variant="outline"
+                        icon="clipboard-document"
+                        x-on:click="copyLink()"
+                        data-test="copy-invite-link-button"
+                        class="shrink-0"
+                    >
+                        <span x-show="!copied">Kopiuj link</span>
+                        <span x-show="copied" x-cloak>Skopiowano!</span>
+                    </flux:button>
+                </div>
+            </div>
+
+            {{-- Seated players list --}}
+            <div class="space-y-3">
+                <span class="block text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+                    Gracze przy stole
+                </span>
+
+                <ul class="divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white dark:divide-zinc-700 dark:border-zinc-700 dark:bg-zinc-900/40" data-test="waiting-players-list">
+                    @foreach ($waitingPlayers as $waitingPlayer)
+                        <li
+                            wire:key="waiting-player-{{ $waitingPlayer->id }}"
+                            data-test="waiting-player-seat-{{ $waitingPlayer->seat }}"
+                            class="flex items-center justify-between gap-3 px-4 py-3"
+                        >
+                            <div class="flex min-w-0 items-center gap-3">
+                                <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-xs font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
+                                    {{ $waitingPlayer->seat }}
+                                </span>
+                                <div class="min-w-0">
+                                    <p class="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                                        {{ $waitingPlayer->user?->name ?? 'Gracz' }}
+                                    </p>
+                                    <p class="text-xs text-zinc-500 dark:text-zinc-400">
+                                        Miejsce {{ $waitingPlayer->seat }}
+                                    </p>
+                                </div>
+                            </div>
+
+                            @if ($waitingPlayer->seat === 1)
+                                <flux:badge size="sm" color="amber">Host</flux:badge>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+
+            {{-- Host start control --}}
+            @if ($this->isHost())
+                <div class="flex flex-col gap-2 border-t border-zinc-200 pt-4 dark:border-zinc-700 sm:flex-row sm:items-center sm:justify-between">
+                    <p class="text-xs text-zinc-500 dark:text-zinc-400" data-test="min-players-hint">
+                        Potrzeba co najmniej 2 graczy, aby rozpocząć grę.
+                    </p>
+
+                    <flux:button
+                        type="button"
+                        variant="primary"
+                        disabled
+                        data-test="start-pvp-game-button"
+                    >
+                        Rozpocznij grę
+                    </flux:button>
+                </div>
+            @else
+                <div class="border-t border-zinc-200 pt-4 dark:border-zinc-700">
+                    <p class="text-xs text-zinc-500 dark:text-zinc-400" data-test="waiting-for-host-hint">
+                        Oczekiwanie na rozpoczęcie gry przez hosta.
+                    </p>
+                </div>
+            @endif
+        </div>
+    @else
     {{-- Opponent zone (M4-ready: hidden in single-player mode) --}}
     @if ($game->mode !== GameMode::Single)
         <div
@@ -996,6 +1172,9 @@ new #[Title('Plansza gry')] class extends Component {
         </div>
     @endif
 
+    @endif
+
+    @if (! $isWaiting)
     {{-- Bank modal / drawer --}}
     <flux:modal name="bank-panel" class="w-full max-w-md" data-test="bank-panel">
         <div class="space-y-4">
@@ -1029,6 +1208,7 @@ new #[Title('Plansza gry')] class extends Component {
             </div>
         </div>
     </flux:modal>
+    @endif
 
     {{-- Victory modal (single instance) --}}
     @if ($this->hasWonSinglePlayer())

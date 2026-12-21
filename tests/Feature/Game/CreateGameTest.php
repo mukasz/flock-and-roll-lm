@@ -9,6 +9,7 @@ use App\Domain\Game\Enums\GameStatus;
 use App\Domain\Game\Enums\TurnPhase;
 use App\Domain\Game\Exceptions\UnsupportedGameModeException;
 use App\Domain\Game\Strategies\GameModeStrategyResolver;
+use App\Domain\Game\Strategies\PvpGameStrategy;
 use App\Domain\Game\Strategies\SinglePlayerStrategy;
 use App\Models\Game;
 use App\Models\GamePlayer;
@@ -49,18 +50,16 @@ class CreateGameTest extends TestCase
         $response->assertRedirect(route('games.show', $game));
     }
 
-    public function test_direct_http_request_with_ai_or_pvp_mode_is_rejected_with_422(): void
+    public function test_direct_http_request_with_ai_mode_is_rejected_with_422(): void
     {
         $user = User::factory()->create();
 
-        foreach ([GameMode::Ai->value, GameMode::Pvp->value] as $blockedMode) {
-            $response = $this->actingAs($user)->postJson(route('games.store'), [
-                'mode' => $blockedMode,
-            ]);
+        $response = $this->actingAs($user)->postJson(route('games.store'), [
+            'mode' => GameMode::Ai->value,
+        ]);
 
-            $response->assertStatus(422)
-                ->assertJsonValidationErrors(['mode']);
-        }
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['mode']);
 
         $this->assertSame(0, Game::query()->count());
         $this->assertSame(0, GamePlayer::query()->count());
@@ -93,22 +92,15 @@ class CreateGameTest extends TestCase
         $this->assertSame(0, Game::query()->count());
     }
 
-    public function test_game_mode_strategy_resolver_throws_for_unsupported_modes(): void
+    public function test_game_mode_strategy_resolver_resolves_single_and_pvp_and_throws_for_ai(): void
     {
         $resolver = app(GameModeStrategyResolver::class);
 
         $this->assertInstanceOf(SinglePlayerStrategy::class, $resolver->resolve(GameMode::Single));
+        $this->assertInstanceOf(PvpGameStrategy::class, $resolver->resolve(GameMode::Pvp));
 
         $this->expectException(UnsupportedGameModeException::class);
         $resolver->resolve(GameMode::Ai);
-    }
-
-    public function test_game_mode_strategy_resolver_throws_for_pvp_mode(): void
-    {
-        $resolver = app(GameModeStrategyResolver::class);
-
-        $this->expectException(UnsupportedGameModeException::class);
-        $resolver->resolve(GameMode::Pvp);
     }
 
     public function test_participant_can_view_game_page_and_non_participant_gets_403(): void

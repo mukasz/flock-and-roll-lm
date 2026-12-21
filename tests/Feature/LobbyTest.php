@@ -133,7 +133,7 @@ class LobbyTest extends TestCase
             ->assertSee('Przegrana');
     }
 
-    public function test_lobby_modal_renders_all_modes_with_only_single_enabled(): void
+    public function test_lobby_modal_renders_all_modes_with_single_and_pvp_enabled(): void
     {
         $user = User::factory()->create();
 
@@ -147,7 +147,31 @@ class LobbyTest extends TestCase
             ->assertSee('value="ai"', false)
             ->assertSee('value="pvp"', false)
             ->assertSee('Wkrótce')
-            ->assertSee('Rozgrywka jednoosobowa przeciwko bankowi.');
+            ->assertSee('Rozgrywka jednoosobowa przeciwko bankowi.')
+            ->assertSee('Pokój wieloosobowy dla 2–5 graczy online.');
+
+        $html = $response->getContent();
+        $this->assertIsString($html);
+
+        $document = new \DOMDocument;
+        libxml_use_internal_errors(true);
+        $document->loadHTML('<?xml encoding="utf-8" ?>'.$html);
+        libxml_clear_errors();
+        $xpath = new \DOMXPath($document);
+
+        $singleInput = $xpath->query("//*[@data-test='mode-single']")->item(0);
+        $aiInput = $xpath->query("//*[@data-test='mode-ai']")->item(0);
+        $pvpInput = $xpath->query("//*[@data-test='mode-pvp']")->item(0);
+
+        $this->assertInstanceOf(\DOMElement::class, $singleInput);
+        $this->assertFalse($singleInput->hasAttribute('disabled'));
+        $this->assertTrue($singleInput->hasAttribute('checked'));
+
+        $this->assertInstanceOf(\DOMElement::class, $pvpInput);
+        $this->assertFalse($pvpInput->hasAttribute('disabled'));
+
+        $this->assertInstanceOf(\DOMElement::class, $aiInput);
+        $this->assertTrue($aiInput->hasAttribute('disabled'));
     }
 
     public function test_starting_a_new_game_creates_game_and_player_records(): void

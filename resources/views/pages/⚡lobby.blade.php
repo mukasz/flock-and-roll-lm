@@ -51,11 +51,21 @@ new #[Title('Lobby gier')] class extends Component {
             <flux:subheading>Przeglądaj swoje partie lub utwórz nową grę.</flux:subheading>
         </div>
 
-        <flux:modal.trigger name="create-game">
-            <flux:button variant="primary" icon="plus" data-test="open-create-game-modal">
-                Nowa gra
-            </flux:button>
-        </flux:modal.trigger>
+        <div class="flex flex-wrap items-center gap-2">
+            <form method="POST" action="{{ route('games.store') }}">
+                @csrf
+                <input type="hidden" name="mode" value="{{ GameMode::Pvp->value }}" />
+                <flux:button variant="outline" type="submit" icon="users" data-test="create-pvp-game-button">
+                    Nowa gra PvP
+                </flux:button>
+            </form>
+
+            <flux:modal.trigger name="create-game">
+                <flux:button variant="primary" icon="plus" data-test="open-create-game-modal">
+                    Nowa gra
+                </flux:button>
+            </flux:modal.trigger>
+        </div>
     </div>
 
     <div class="flex items-center justify-between rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900">
@@ -185,23 +195,19 @@ new #[Title('Lobby gier')] class extends Component {
                     </div>
                 </label>
 
-                <label class="flex cursor-not-allowed items-start gap-3 rounded-xl border border-zinc-200 p-4 opacity-60 dark:border-zinc-700">
+                <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-zinc-200 p-4 has-[:checked]:border-zinc-900 has-[:checked]:bg-zinc-50 dark:border-zinc-700 dark:has-[:checked]:border-white dark:has-[:checked]:bg-zinc-900">
                     <input
                         type="radio"
                         name="mode"
                         value="{{ GameMode::Pvp->value }}"
-                        disabled
                         class="mt-1"
                         data-test="mode-pvp"
                     />
-                    <div class="flex flex-1 items-center justify-between gap-2">
-                        <div class="flex flex-col gap-1">
-                            <span class="text-sm font-medium">Z innym graczem</span>
-                            <span class="text-xs text-zinc-500 dark:text-zinc-400">
-                                Rozgrywka dwuosobowa w pokoju online.
-                            </span>
-                        </div>
-                        <flux:badge size="sm">Wkrótce</flux:badge>
+                    <div class="flex flex-1 flex-col gap-1">
+                        <span class="text-sm font-medium">{{ GameMode::Pvp->label() }}</span>
+                        <span class="text-xs text-zinc-500 dark:text-zinc-400">
+                            Pokój wieloosobowy dla 2–5 graczy online.
+                        </span>
                     </div>
                 </label>
 
