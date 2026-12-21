@@ -382,9 +382,21 @@ class GameBoardTest extends TestCase
             ->assertSee('data-test="opponent-herd-modal-3"', escape: false)
             ->assertDontSee('data-test="opponent-herd-modal-1"', escape: false);
 
+        $html = $response->getContent();
+        $this->assertIsString($html);
+        $this->assertSame(1, substr_count($html, 'data-test="opponent-herd-modal-2"'));
+        $this->assertSame(1, substr_count($html, 'data-test="opponent-herd-modal-3"'));
+
         foreach (Animal::cases() as $animal) {
             $response->assertSee('data-test="opponent-herd-2-'.$animal->value.'"', escape: false);
             $response->assertSee('data-test="opponent-herd-3-'.$animal->value.'"', escape: false);
+
+            $expectedSeatTwoCount = $state->herdCount(2, $animal);
+            $this->assertMatchesRegularExpression(
+                '/data-test="opponent-herd-2-'.preg_quote($animal->value, '/').'".*?<span class="text-sm font-bold tabular-nums text-zinc-900 dark:text-zinc-100">\s*'.$expectedSeatTwoCount.'\s*<\/span>/s',
+                $html,
+                "Expected seat 2 modal count for {$animal->value} to be {$expectedSeatTwoCount}.",
+            );
         }
     }
 

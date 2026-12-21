@@ -239,13 +239,7 @@ new #[Title('Plansza gry')] class extends Component {
      */
     public function playerHerdCount(Animal $animal): int
     {
-        $state = $this->gameState();
-
-        if (! $state->hasSeat($this->currentPlayer->seat)) {
-            return 0;
-        }
-
-        return $state->herdCount($this->currentPlayer->seat, $animal);
+        return $this->seatHerdCount($this->currentPlayer->seat, $animal);
     }
 
     /**
@@ -881,7 +875,7 @@ new #[Title('Plansza gry')] class extends Component {
                         default => 'border-zinc-200 bg-white text-zinc-900 hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900/60 dark:text-zinc-100 dark:hover:border-zinc-600 dark:hover:bg-zinc-800/60',
                     };
                 @endphp
-                <flux:modal.trigger name="opponent-herd-{{ $opponent->seat }}">
+                <flux:modal.trigger name="opponent-herd-{{ $opponent->seat }}" wire:key="opponent-card-trigger-{{ $opponent->seat }}">
                     <button
                         type="button"
                         wire:key="opponent-card-{{ $opponent->seat }}"
@@ -1446,6 +1440,7 @@ new #[Title('Plansza gry')] class extends Component {
                 $opponentName = $this->playerDisplayName($opponent);
             @endphp
             <flux:modal
+                wire:key="opponent-herd-modal-{{ $opponent->seat }}"
                 name="opponent-herd-{{ $opponent->seat }}"
                 class="w-full max-w-md"
                 data-test="opponent-herd-modal-{{ $opponent->seat }}"
@@ -1574,59 +1569,5 @@ new #[Title('Plansza gry')] class extends Component {
                 </div>
             </div>
         </flux:modal>
-
-    @if ($isPvpBoard)
-        @foreach ($opponents as $opponent)
-            @php
-                $opponentProgress = $this->seatFarmProgress($opponent->seat);
-                $opponentLeft = $this->hasOpponentLeft($opponent);
-                $opponentName = $this->playerDisplayName($opponent);
-            @endphp
-            <flux:modal
-                name="opponent-herd-{{ $opponent->seat }}"
-                class="w-full max-w-md"
-                data-test="opponent-herd-modal-{{ $opponent->seat }}"
-            >
-                <div class="space-y-4">
-                    <div class="flex items-start justify-between gap-2">
-                        <div class="min-w-0">
-                            <flux:heading size="lg" class="truncate">{{ $opponentName }}</flux:heading>
-                            <flux:subheading>
-                                Miejsce {{ $opponent->seat }} · {{ $opponentProgress }}/5 gatunków
-                            </flux:subheading>
-                        </div>
-
-                        @if ($opponentLeft)
-                            <flux:badge size="sm" color="zinc">Opuścił</flux:badge>
-                        @endif
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                        @foreach (Animal::cases() as $animal)
-                            <div
-                                wire:key="opponent-{{ $opponent->seat }}-herd-{{ $animal->value }}"
-                                data-test="opponent-herd-{{ $opponent->seat }}-{{ $animal->value }}"
-                                class="flex items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 dark:border-zinc-700 dark:bg-zinc-800/60"
-                            >
-                                <div class="flex min-w-0 items-center gap-2">
-                                    <x-animal-icon :name="$animal->value" class="size-5 shrink-0 text-zinc-600 dark:text-zinc-300" />
-                                    <span class="truncate text-xs text-zinc-600 dark:text-zinc-300">{{ $animal->label() }}</span>
-                                </div>
-                                <span class="text-sm font-bold tabular-nums text-zinc-900 dark:text-zinc-100">
-                                    {{ $this->seatHerdCount($opponent->seat, $animal) }}
-                                </span>
-                            </div>
-                        @endforeach
-                    </div>
-
-                    <div class="flex justify-end">
-                        <flux:modal.close>
-                            <flux:button variant="ghost" type="button">Zamknij</flux:button>
-                        </flux:modal.close>
-                    </div>
-                </div>
-            </flux:modal>
-        @endforeach
-    @endif
     @endif
 </section>
