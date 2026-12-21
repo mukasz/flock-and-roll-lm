@@ -13,6 +13,43 @@ enum Animal: string
     case BigDog = 'big_dog';
 
     /**
+     * Get the five farm animal species required to win the game.
+     *
+     * @return list<self>
+     */
+    public static function farmAnimals(): array
+    {
+        return [
+            self::Rabbit,
+            self::Sheep,
+            self::Pig,
+            self::Cow,
+            self::Horse,
+        ];
+    }
+
+    /**
+     * Get the two guard dog species protecting against predators.
+     *
+     * @return list<self>
+     */
+    public static function guardDogs(): array
+    {
+        return [
+            self::SmallDog,
+            self::BigDog,
+        ];
+    }
+
+    /**
+     * Determine whether this animal is a guard dog.
+     */
+    public function isGuardDog(): bool
+    {
+        return in_array($this, self::guardDogs(), true);
+    }
+
+    /**
      * Get the total pool limit for the animal in the bank.
      */
     public function bankLimit(): int

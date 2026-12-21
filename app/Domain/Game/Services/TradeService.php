@@ -16,6 +16,69 @@ use Illuminate\Support\Facades\DB;
 class TradeService
 {
     /**
+     * Canonical upward and guard-dog quick trade offers.
+     *
+     * @var list<array{id: string, give: Animal, give_count: int, receive: Animal, receive_count: int}>
+     */
+    public const QUICK_TRADES = [
+        ['id' => '6_rabbit_to_1_sheep', 'give' => Animal::Rabbit, 'give_count' => 6, 'receive' => Animal::Sheep, 'receive_count' => 1],
+        ['id' => '1_sheep_to_1_small_dog', 'give' => Animal::Sheep, 'give_count' => 1, 'receive' => Animal::SmallDog, 'receive_count' => 1],
+        ['id' => '2_sheep_to_1_pig', 'give' => Animal::Sheep, 'give_count' => 2, 'receive' => Animal::Pig, 'receive_count' => 1],
+        ['id' => '3_pig_to_1_cow', 'give' => Animal::Pig, 'give_count' => 3, 'receive' => Animal::Cow, 'receive_count' => 1],
+        ['id' => '1_cow_to_1_big_dog', 'give' => Animal::Cow, 'give_count' => 1, 'receive' => Animal::BigDog, 'receive_count' => 1],
+        ['id' => '2_cow_to_1_horse', 'give' => Animal::Cow, 'give_count' => 2, 'receive' => Animal::Horse, 'receive_count' => 1],
+    ];
+
+    /**
+     * Return quick trade offers the player can currently afford and the bank can fulfill.
+     *
+     * @return list<array{
+     *     id: string,
+     *     give: array<string, int>,
+     *     receive: array<string, int>,
+     *     give_animal: Animal,
+     *     give_count: int,
+     *     receive_animal: Animal,
+     *     receive_count: int
+     * }>
+     */
+    public function availableQuickTrades(GameState $state, int $seat): array
+    {
+        if (! $state->hasSeat($seat)) {
+            return [];
+        }
+
+        $available = [];
+
+        foreach (self::QUICK_TRADES as $rule) {
+            $giveAnimal = $rule['give'];
+            $giveCount = $rule['give_count'];
+            $receiveAnimal = $rule['receive'];
+            $receiveCount = $rule['receive_count'];
+
+            if ($state->herdCount($seat, $giveAnimal) < $giveCount) {
+                continue;
+            }
+
+            if ($state->bankCount($receiveAnimal) < $receiveCount) {
+                continue;
+            }
+
+            $available[] = [
+                'id' => $rule['id'],
+                'give' => [$giveAnimal->value => $giveCount],
+                'receive' => [$receiveAnimal->value => $receiveCount],
+                'give_animal' => $giveAnimal,
+                'give_count' => $giveCount,
+                'receive_animal' => $receiveAnimal,
+                'receive_count' => $receiveCount,
+            ];
+        }
+
+        return $available;
+    }
+
+    /**
      * Execute a bank trade inside a DB transaction with lockForUpdate() and advance phase to roll.
      *
      * @param  array<mixed, mixed>  $give

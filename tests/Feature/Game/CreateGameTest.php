@@ -161,7 +161,6 @@ class CreateGameTest extends TestCase
             ->assertSee('player-herd-panel')
             ->assertSee('Twoje stado')
             ->assertSee('toggle-bank-button')
-            ->assertSee('Pokaż bank')
             ->assertSee('bank-panel')
             ->assertSee('Bank');
 
@@ -196,8 +195,8 @@ class CreateGameTest extends TestCase
 
         $bankPanelNode = $xpath->query("//*[@data-test='bank-panel']")->item(0);
         $this->assertInstanceOf(\DOMElement::class, $bankPanelNode, 'Missing bank-panel element.');
-        $this->assertSame('showBank', $bankPanelNode->getAttribute('x-show'));
-        $this->assertTrue($bankPanelNode->hasAttribute('x-cloak'));
+        $bankDialogNode = $xpath->query("//*[@data-modal='bank-panel']")->item(0);
+        $this->assertInstanceOf(\DOMElement::class, $bankDialogNode, 'Missing bank-panel dialog element.');
 
         foreach (Animal::cases() as $animal) {
             $herdNode = $xpath->query("//*[@data-test='player-herd-{$animal->value}']")->item(0);
