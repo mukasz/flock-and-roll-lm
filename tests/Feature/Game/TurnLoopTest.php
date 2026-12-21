@@ -50,9 +50,9 @@ class TurnLoopTest extends TestCase
             'result' => null,
         ]);
 
-        // Phase 1: Confirm trade (extra payload should be ignored)
+        // Phase 1: Skip trade
         $this->actingAs($user)
-            ->post(route('games.action', $game), ['give' => 'rabbit', 'take' => 'sheep'])
+            ->post(route('games.action', $game), ['skip' => 1])
             ->assertRedirect(route('games.show', $game));
 
         $game->refresh();
@@ -119,6 +119,211 @@ class TurnLoopTest extends TestCase
         $this->assertSame(23, $updatedState->bankCount(Animal::Sheep));
         $this->assertCount(1, $updatedState->log());
         $this->assertSame('trade', $updatedState->log()[0]['type']);
+    }
+
+    public function test_player_can_execute_upgrade_and_downgrade_trade_via_http(): void
+    {
+        $state = GameState::initial([1]);
+        $state->transferFromBank(1, Animal::Rabbit, 5);
+        $state->transferFromBank(1, Animal::Cow, 1);
+
+        $user = User::factory()->create();
+        $game = Game::factory()->create([
+            'mode' => GameMode::Single,
+            'status' => GameStatus::InProgress,
+            'phase' => TurnPhase::Trade,
+            'turn_count' => 1,
+            'current_seat' => 1,
+            'state' => $state->toArray(),
+        ]);
+        GamePlayer::factory()->create([
+            'game_id' => $game->id,
+            'user_id' => $user->id,
+            'seat' => 1,
+            'result' => null,
+        ]);
+
+        // Upgrade: 6 rabbits -> 1 sheep (sent as HTML form strings)
+        $this->actingAs($user)
+            ->post(route('games.action', $game), [
+                'give' => ['rabbit' => '6', 'sheep' => '0'],
+                'receive' => ['sheep' => '1', 'pig' => ''],
+            ])
+            ->assertRedirect(route('games.show', $game))
+            ->assertSessionHasNoErrors();
+
+        $game->refresh();
+        $afterUpgrade = GameState::fromArray($game->state ?? []);
+        $this->assertSame(TurnPhase::Roll, $game->phase);
+        $this->assertSame(0, $afterUpgrade->herdCount(1, Animal::Rabbit));
+        $this->assertSame(1, $afterUpgrade->herdCount(1, Animal::Sheep));
+        $this->assertSame(60, $afterUpgrade->bankCount(Animal::Rabbit));
+        $this->assertSame(23, $afterUpgrade->bankCount(Animal::Sheep));
+        $this->assertCount(1, $afterUpgrade->log());
+        $this->assertSame('trade', $afterUpgrade->log()[0]['type']);
+
+        // Downgrade: 1 cow -> 2 pigs + 1 sheep + 6 rabbits (sent as HTML form strings)
+        $game->update(['phase' => TurnPhase::Trade, 'turn_count' => 2]);
+
+        $this->actingAs($user)
+            ->post(route('games.action', $game), [
+                'give' => ['cow' => '1'],
+                'receive' => ['pig' => '2', 'sheep' => '1', 'rabbit' => '6'],
+            ])
+            ->assertRedirect(route('games.show', $game))
+            ->assertSessionHasNoErrors();
+
+        $game->refresh();
+        $afterDowngrade = GameState::fromArray($game->state ?? []);
+        $this->assertSame(TurnPhase::Roll, $game->phase);
+        $this->assertSame(0, $afterDowngrade->herdCount(1, Animal::Cow));
+        $this->assertSame(2, $afterDowngrade->herdCount(1, Animal::Pig));
+        $this->assertSame(2, $afterDowngrade->herdCount(1, Animal::Sheep));
+        $this->assertSame(6, $afterDowngrade->herdCount(1, Animal::Rabbit));
+        $this->assertSame(12, $afterDowngrade->bankCount(Animal::Cow));
+        $this->assertSame(18, $afterDowngrade->bankCount(Animal::Pig));
+        $this->assertSame(22, $afterDowngrade->bankCount(Animal::Sheep));
+        $this->assertSame(54, $afterDowngrade->bankCount(Animal::Rabbit));
+        $this->assertCount(2, $afterDowngrade->log());
+        $this->assertSame('trade', $afterDowngrade->log()[1]['type']);
+    }
+
+    public function test_player_can_skip_trade_via_http(): void
+    {
+        $initialState = GameState::initial([1]);
+
+        $user = User::factory()->create();
+        $game = Game::factory()->create([
+            'mode' => GameMode::Single,
+            'status' => GameStatus::InProgress,
+            'phase' => TurnPhase::Trade,
+            'turn_count' => 1,
+            'current_seat' => 1,
+            'state' => $initialState->toArray(),
+        ]);
+        GamePlayer::factory()->create([
+            'game_id' => $game->id,
+            'user_id' => $user->id,
+            'seat' => 1,
+            'result' => null,
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('games.action', $game), ['skip' => '1'])
+            ->assertRedirect(route('games.show', $game))
+            ->assertSessionHasNoErrors();
+
+        $game->refresh();
+        $updatedState = GameState::fromArray($game->state ?? []);
+        $this->assertSame(TurnPhase::Roll, $game->phase);
+        $this->assertSame(1, $updatedState->herdCount(1, Animal::Rabbit));
+        $this->assertSame(59, $updatedState->bankCount(Animal::Rabbit));
+        $this->assertCount(1, $updatedState->log());
+        $this->assertSame('trade_skip', $updatedState->log()[0]['type']);
+    }
+
+    public function test_invalid_trade_payload_is_rejected_with_validation_errors(): void
+    {
+        $initialState = GameState::initial([1]);
+
+        $user = User::factory()->create();
+        $game = Game::factory()->create([
+            'mode' => GameMode::Single,
+            'status' => GameStatus::InProgress,
+            'phase' => TurnPhase::Trade,
+            'turn_count' => 1,
+            'current_seat' => 1,
+            'state' => $initialState->toArray(),
+        ]);
+        GamePlayer::factory()->create([
+            'game_id' => $game->id,
+            'user_id' => $user->id,
+            'seat' => 1,
+            'result' => null,
+        ]);
+
+        $invalidPayloads = [
+            ['give' => 'rabbit', 'receive' => ['sheep' => '1']],
+            ['give' => ['rabbit' => '6'], 'receive' => 'sheep'],
+            ['give' => ['dragon' => '1'], 'receive' => ['sheep' => '1']],
+            ['give' => ['rabbit' => '6'], 'receive' => ['unicorn' => '1']],
+            ['give' => ['rabbit' => '-1'], 'receive' => ['sheep' => '1']],
+            ['give' => ['rabbit' => '1.5'], 'receive' => ['sheep' => '1']],
+        ];
+
+        foreach ($invalidPayloads as $payload) {
+            $this->actingAs($user)
+                ->postJson(route('games.action', $game), $payload)
+                ->assertStatus(422);
+
+            $this->actingAs($user)
+                ->from(route('games.show', $game))
+                ->post(route('games.action', $game), $payload)
+                ->assertRedirect(route('games.show', $game))
+                ->assertSessionHasErrors();
+        }
+
+        $game->refresh();
+        $this->assertSame(TurnPhase::Trade, $game->phase);
+        $this->assertEquals($initialState->toArray(), $game->state);
+    }
+
+    public function test_domain_trade_errors_redirect_with_polish_flash_error(): void
+    {
+        $state = GameState::initial([1]);
+        $state->transferFromBank(1, Animal::Rabbit, 5);
+
+        $user = User::factory()->create();
+        $game = Game::factory()->create([
+            'mode' => GameMode::Single,
+            'status' => GameStatus::InProgress,
+            'phase' => TurnPhase::Trade,
+            'turn_count' => 1,
+            'current_seat' => 1,
+            'state' => $state->toArray(),
+        ]);
+        GamePlayer::factory()->create([
+            'game_id' => $game->id,
+            'user_id' => $user->id,
+            'seat' => 1,
+            'result' => null,
+        ]);
+
+        // Unbalanced trade
+        $this->actingAs($user)
+            ->post(route('games.action', $game), [
+                'give' => ['rabbit' => '5'],
+                'receive' => ['sheep' => '1'],
+            ])
+            ->assertRedirect(route('games.show', $game))
+            ->assertSessionHas('error', fn (string $message): bool => str_contains($message, 'Nierówny bilans'));
+
+        // Insufficient animals in player's herd
+        $this->actingAs($user)
+            ->post(route('games.action', $game), [
+                'give' => ['sheep' => '1'],
+                'receive' => ['rabbit' => '6'],
+            ])
+            ->assertRedirect(route('games.show', $game))
+            ->assertSessionHas('error', fn (string $message): bool => str_contains($message, 'nie ma wystarczającej liczby zwierząt'));
+
+        // Insufficient animals in bank (BigDog pool has only 2)
+        $bankExhaustedState = GameState::initial([1]);
+        $bankExhaustedState->transferFromBank(1, Animal::Horse, 2);
+        $bankExhaustedState->transferFromBank(1, Animal::BigDog, 2);
+        $game->update(['state' => $bankExhaustedState->toArray()]);
+
+        $this->actingAs($user)
+            ->post(route('games.action', $game), [
+                'give' => ['horse' => '1'],
+                'receive' => ['big_dog' => '2'],
+            ])
+            ->assertRedirect(route('games.show', $game))
+            ->assertSessionHas('error', fn (string $message): bool => str_contains($message, 'Brak wystarczającej liczby zwierząt w banku'));
+
+        $game->refresh();
+        $this->assertSame(TurnPhase::Trade, $game->phase);
+        $this->assertEquals($bankExhaustedState->toArray(), $game->state);
     }
 
     public function test_non_participant_is_forbidden_from_advancing_phase(): void
@@ -273,8 +478,12 @@ class TurnLoopTest extends TestCase
         $this->actingAs($user)
             ->get(route('games.show', $game))
             ->assertOk()
+            ->assertSee('trade-form')
             ->assertSee('confirm-trade-button')
+            ->assertSee('skip-trade-button')
             ->assertSee('Zatwierdź wymianę')
+            ->assertSee('Pomiń wymianę')
+            ->assertDontSee('Wymiany z bankiem nie są jeszcze dostępne')
             ->assertDontSee('roll-dice-button')
             ->assertDontSee('last-roll-panel');
 
@@ -287,7 +496,9 @@ class TurnLoopTest extends TestCase
             ->assertOk()
             ->assertSee('roll-dice-button')
             ->assertSee('Rzuć kośćmi')
-            ->assertDontSee('confirm-trade-button');
+            ->assertDontSee('trade-form')
+            ->assertDontSee('confirm-trade-button')
+            ->assertDontSee('skip-trade-button');
 
         $game->update([
             'phase' => TurnPhase::Trade,
@@ -357,7 +568,9 @@ class TurnLoopTest extends TestCase
             $this->actingAs($user)
                 ->get(route('games.show', $game))
                 ->assertOk()
+                ->assertDontSee('trade-form')
                 ->assertDontSee('confirm-trade-button')
+                ->assertDontSee('skip-trade-button')
                 ->assertDontSee('roll-dice-button');
         }
     }

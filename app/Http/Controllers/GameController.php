@@ -7,6 +7,9 @@ use App\Domain\Game\Actions\AdvancePhaseAction;
 use App\Domain\Game\Actions\CreateGameAction;
 use App\Domain\Game\Exceptions\CannotAbandonGameException;
 use App\Domain\Game\Exceptions\CannotAdvancePhaseException;
+use App\Domain\Game\Exceptions\InsufficientAnimalsException;
+use App\Domain\Game\Exceptions\InvalidTradeException;
+use App\Http\Requests\GameActionRequest;
 use App\Http\Requests\StoreGameRequest;
 use App\Models\Game;
 use App\Models\User;
@@ -52,14 +55,14 @@ class GameController extends Controller
     /**
      * Advance the current turn phase for the active player.
      */
-    public function action(Request $request, Game $game, AdvancePhaseAction $action): RedirectResponse
+    public function action(GameActionRequest $request, Game $game, AdvancePhaseAction $action): RedirectResponse
     {
         $user = $request->user();
         abort_unless($user instanceof User, 403);
 
         try {
-            $action->execute($game, $user, []);
-        } catch (CannotAdvancePhaseException $exception) {
+            $action->execute($game, $user, $request->actionPayload());
+        } catch (CannotAdvancePhaseException|InvalidTradeException|InsufficientAnimalsException $exception) {
             return redirect()
                 ->route('games.show', $game)
                 ->with('error', $exception->getMessage());
