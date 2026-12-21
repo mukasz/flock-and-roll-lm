@@ -186,19 +186,31 @@ class GameState
     }
 
     /**
+     * Count how many distinct victory farm animal species the given seat owns (at least 1 each).
+     */
+    public function farmSpeciesCount(int $seat): int
+    {
+        $this->assertSeatExists($seat);
+
+        $count = 0;
+
+        foreach (self::VICTORY_ANIMALS as $animal) {
+            if (($this->seats[$seat][$animal->value] ?? 0) >= 1) {
+                $count++;
+            }
+        }
+
+        return $count;
+    }
+
+    /**
      * Determine whether the given seat owns at least one of every farm animal required to win.
      */
     public function hasWinningHerd(int $seat): bool
     {
         $this->assertSeatExists($seat);
 
-        foreach (self::VICTORY_ANIMALS as $animal) {
-            if (($this->seats[$seat][$animal->value] ?? 0) < 1) {
-                return false;
-            }
-        }
-
-        return true;
+        return $this->farmSpeciesCount($seat) === count(self::VICTORY_ANIMALS);
     }
 
     /**

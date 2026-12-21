@@ -96,6 +96,99 @@ new #[Title('Plansza gry')] class extends Component {
     }
 
     /**
+     * Get all players belonging to this game ordered by seat number.
+     *
+     * @return Collection<int, GamePlayer>
+     */
+    public function tablePlayers(): Collection
+    {
+        return $this->game->players()
+            ->with('user')
+            ->orderBy('seat')
+            ->get();
+    }
+
+    /**
+     * Filter the table players collection to exclude the authenticated player.
+     *
+     * @param  Collection<int, GamePlayer>  $players
+     * @return Collection<int, GamePlayer>
+     */
+    public function opponents(Collection $players): Collection
+    {
+        return $players
+            ->filter(fn (GamePlayer $player): bool => $player->id !== $this->currentPlayer->id)
+            ->values();
+    }
+
+    /**
+     * Resolve the player record for the seat whose turn is currently active.
+     *
+     * @param  Collection<int, GamePlayer>  $players
+     */
+    public function activeTurnPlayer(Collection $players): ?GamePlayer
+    {
+        return $players->first(
+            fn (GamePlayer $player): bool => $player->seat === $this->game->current_seat
+        );
+    }
+
+    /**
+     * Determine whether an opponent left the game while it is still in progress.
+     */
+    public function hasOpponentLeft(GamePlayer $opponent): bool
+    {
+        return $this->game->status === GameStatus::InProgress
+            && $opponent->result !== null;
+    }
+
+    /**
+     * Determine whether it is currently the given opponent's turn.
+     */
+    public function isOpponentTurn(GamePlayer $opponent): bool
+    {
+        return $this->game->status === GameStatus::InProgress
+            && $opponent->result === null
+            && $this->game->current_seat === $opponent->seat;
+    }
+
+    /**
+     * Get a display name for the given player record.
+     */
+    public function playerDisplayName(GamePlayer $player): string
+    {
+        return $player->user?->name ?? "Miejsce {$player->seat}";
+    }
+
+    /**
+     * Get the animal count for the given seat, or 0 if the seat is absent from state.
+     */
+    public function seatHerdCount(int $seat, Animal $animal): int
+    {
+        $state = $this->gameState();
+
+        if (! $state->hasSeat($seat)) {
+            return 0;
+        }
+
+        return $state->herdCount($seat, $animal);
+    }
+
+    /**
+     * Get how many of the 5 victory farm species the given seat owns.
+     */
+    public function seatFarmProgress(int $seat): int
+    {
+        $state = $this->gameState();
+
+        if (! $state->hasSeat($seat)) {
+            return 0;
+        }
+
+        return $state->farmSpeciesCount($seat);
+    }
+
+    /**
      * Determine whether the authenticated host can start the waiting PvP room.
      */
     public function canStartGame(int $playerCount): bool
@@ -146,13 +239,7 @@ new #[Title('Plansza gry')] class extends Component {
      */
     public function playerHerdCount(Animal $animal): int
     {
-        $state = $this->gameState();
-
-        if (! $state->hasSeat($this->currentPlayer->seat)) {
-            return 0;
-        }
-
-        return $state->herdCount($this->currentPlayer->seat, $animal);
+        return $this->seatHerdCount($this->currentPlayer->seat, $animal);
     }
 
     /**
@@ -499,6 +586,11 @@ new #[Title('Plansza gry')] class extends Component {
 @php
     $isWaiting = $game->status === GameStatus::Waiting;
     $waitingPlayers = $isWaiting ? $this->waitingPlayers() : collect();
+    $isPvpBoard = ! $isWaiting && $game->mode !== GameMode::Single;
+    $tablePlayers = $isPvpBoard ? $this->tablePlayers() : collect();
+    $opponents = $isPvpBoard ? $this->opponents($tablePlayers) : collect();
+    $activeTurnPlayer = $isPvpBoard ? $this->activeTurnPlayer($tablePlayers) : null;
+    $activeTurnPlayerName = $activeTurnPlayer ? $this->playerDisplayName($activeTurnPlayer) : "Miejsce {$game->current_seat}";
     $inviteUrl = $isWaiting ? $this->inviteUrl() : '';
     $quickTrades = ! $isWaiting && $this->canAct() && $game->phase === TurnPhase::Trade ? $this->availableQuickTrades() : [];
     $ownedAnimals = $isWaiting ? [] : $this->ownedAnimals();
@@ -765,13 +857,78 @@ new #[Title('Plansza gry')] class extends Component {
             @endif
         </div>
     @else
-    {{-- Opponent zone (M4-ready: hidden in single-player mode) --}}
-    @if ($game->mode !== GameMode::Single)
+    {{-- Opponents bar (hidden in single-player mode) --}}
+    @if ($isPvpBoard && $opponents->isNotEmpty())
         <div
-            class="rounded-xl border border-dashed border-zinc-300 bg-zinc-50 px-3 py-2 text-xs text-zinc-500 dark:border-zinc-700 dark:bg-zinc-900/40 dark:text-zinc-400"
+            class="flex gap-2 overflow-x-auto pb-1 snap-x snap-mandatory sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0 md:grid-cols-4"
             data-test="opponent-panel"
         >
-            Strefa przeciwnika ({{ $game->mode->label() }})
+            @foreach ($opponents as $opponent)
+                @php
+                    $opponentProgress = $this->seatFarmProgress($opponent->seat);
+                    $opponentLeft = $this->hasOpponentLeft($opponent);
+                    $opponentTurn = $this->isOpponentTurn($opponent);
+                    $opponentName = $this->playerDisplayName($opponent);
+                    $opponentCardClasses = match (true) {
+                        $opponentLeft => 'border-zinc-200 bg-zinc-100/80 text-zinc-500 opacity-65 dark:border-zinc-700 dark:bg-zinc-900/50 dark:text-zinc-400',
+                        $opponentTurn => 'border-emerald-400 bg-emerald-50/70 text-zinc-900 ring-1 ring-emerald-300 dark:border-emerald-600 dark:bg-emerald-950/30 dark:text-zinc-100 dark:ring-emerald-700',
+                        default => 'border-zinc-200 bg-white text-zinc-900 hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900/60 dark:text-zinc-100 dark:hover:border-zinc-600 dark:hover:bg-zinc-800/60',
+                    };
+                @endphp
+                <flux:modal.trigger name="opponent-herd-{{ $opponent->seat }}" wire:key="opponent-card-trigger-{{ $opponent->seat }}">
+                    <button
+                        type="button"
+                        wire:key="opponent-card-{{ $opponent->seat }}"
+                        data-test="opponent-card-{{ $opponent->seat }}"
+                        class="flex min-w-[9.5rem] shrink-0 snap-start flex-col justify-between gap-1.5 rounded-xl border px-3 py-2 text-left shadow-xs transition sm:min-w-0 {{ $opponentCardClasses }}"
+                    >
+                        <div class="flex items-center justify-between gap-1.5">
+                            <span class="truncate text-xs font-semibold" title="{{ $opponentName }}">
+                                {{ $opponentName }}
+                            </span>
+
+                            @if ($opponentLeft)
+                                <flux:badge size="sm" color="zinc" data-test="opponent-left-badge-{{ $opponent->seat }}">
+                                    Opuścił
+                                </flux:badge>
+                            @elseif ($opponentTurn)
+                                <flux:badge size="sm" color="emerald" data-test="opponent-turn-badge-{{ $opponent->seat }}">
+                                    Tura
+                                </flux:badge>
+                            @endif
+                        </div>
+
+                        <div class="flex items-center justify-between gap-2 text-xs">
+                            <span
+                                class="font-semibold tabular-nums {{ $opponentLeft ? 'text-zinc-500 dark:text-zinc-400' : 'text-zinc-700 dark:text-zinc-200' }}"
+                                data-test="opponent-progress-{{ $opponent->seat }}"
+                            >
+                                {{ $opponentProgress }}/5
+                            </span>
+
+                            <div class="flex items-center gap-1">
+                                @foreach (Animal::guardDogs() as $dog)
+                                    @php
+                                        $dogCount = $this->seatHerdCount($opponent->seat, $dog);
+                                    @endphp
+                                    @if ($dogCount >= 1)
+                                        <span
+                                            class="inline-flex items-center gap-0.5 rounded-md bg-amber-100/90 px-1 py-0.5 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
+                                            title="{{ $dog->label() }}: {{ $dogCount }}"
+                                            data-test="opponent-dog-{{ $opponent->seat }}-{{ $dog->value }}"
+                                        >
+                                            <x-animal-icon :name="$dog->value" class="size-3.5" />
+                                            @if ($dogCount > 1)
+                                                <span class="text-[10px] font-bold leading-none tabular-nums">{{ $dogCount }}</span>
+                                            @endif
+                                        </span>
+                                    @endif
+                                @endforeach
+                            </div>
+                        </div>
+                    </button>
+                </flux:modal.trigger>
+            @endforeach
         </div>
     @endif
 
@@ -896,6 +1053,27 @@ new #[Title('Plansza gry')] class extends Component {
                 </p>
             @endif
         </div>
+    @endif
+
+    {{-- Turn banner above action zone (PvP) --}}
+    @if ($isPvpBoard && $game->status === GameStatus::InProgress)
+        @if ($this->canAct())
+            <div
+                class="flex items-center justify-between gap-2 rounded-xl border border-emerald-300 bg-emerald-50/90 px-3 py-2 text-sm font-semibold text-emerald-900 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-100 sm:px-4"
+                data-test="turn-banner"
+            >
+                <span>Twoja tura</span>
+                <span class="text-xs font-medium text-emerald-700 dark:text-emerald-300">{{ $game->phase->label() }}</span>
+            </div>
+        @else
+            <div
+                class="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100 sm:px-4"
+                data-test="turn-banner"
+            >
+                <span class="truncate">Tura gracza: {{ $activeTurnPlayerName }}</span>
+                <span class="shrink-0 text-xs font-medium text-amber-700 dark:text-amber-300">{{ $game->phase->label() }}</span>
+            </div>
+        @endif
     @endif
 
     {{-- Turn action zone --}}
@@ -1212,7 +1390,7 @@ new #[Title('Plansza gry')] class extends Component {
             @if ($this->currentPlayer->result !== null)
                 Zakończyłeś już udział w tej partii.
             @else
-                Oczekiwanie na ruch gracza na miejscu {{ $game->current_seat }}.
+                Oczekiwanie na ruch gracza: {{ $isPvpBoard ? $activeTurnPlayerName : "Miejsce {$game->current_seat}" }}.
             @endif
         </div>
     @endif
@@ -1253,6 +1431,61 @@ new #[Title('Plansza gry')] class extends Component {
             </div>
         </div>
     </flux:modal>
+
+    @if ($isPvpBoard)
+        @foreach ($opponents as $opponent)
+            @php
+                $opponentProgress = $this->seatFarmProgress($opponent->seat);
+                $opponentLeft = $this->hasOpponentLeft($opponent);
+                $opponentName = $this->playerDisplayName($opponent);
+            @endphp
+            <flux:modal
+                wire:key="opponent-herd-modal-{{ $opponent->seat }}"
+                name="opponent-herd-{{ $opponent->seat }}"
+                class="w-full max-w-md"
+                data-test="opponent-herd-modal-{{ $opponent->seat }}"
+            >
+                <div class="space-y-4">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <flux:heading size="lg" class="truncate">{{ $opponentName }}</flux:heading>
+                            <flux:subheading>
+                                Miejsce {{ $opponent->seat }} · {{ $opponentProgress }}/5 gatunków
+                            </flux:subheading>
+                        </div>
+
+                        @if ($opponentLeft)
+                            <flux:badge size="sm" color="zinc">Opuścił</flux:badge>
+                        @endif
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                        @foreach (Animal::cases() as $animal)
+                            <div
+                                wire:key="opponent-{{ $opponent->seat }}-herd-{{ $animal->value }}"
+                                data-test="opponent-herd-{{ $opponent->seat }}-{{ $animal->value }}"
+                                class="flex items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 dark:border-zinc-700 dark:bg-zinc-800/60"
+                            >
+                                <div class="flex min-w-0 items-center gap-2">
+                                    <x-animal-icon :name="$animal->value" class="size-5 shrink-0 text-zinc-600 dark:text-zinc-300" />
+                                    <span class="truncate text-xs text-zinc-600 dark:text-zinc-300">{{ $animal->label() }}</span>
+                                </div>
+                                <span class="text-sm font-bold tabular-nums text-zinc-900 dark:text-zinc-100">
+                                    {{ $this->seatHerdCount($opponent->seat, $animal) }}
+                                </span>
+                            </div>
+                        @endforeach
+                    </div>
+
+                    <div class="flex justify-end">
+                        <flux:modal.close>
+                            <flux:button variant="ghost" type="button">Zamknij</flux:button>
+                        </flux:modal.close>
+                    </div>
+                </div>
+            </flux:modal>
+        @endforeach
+    @endif
     @endif
 
     {{-- Victory modal (single instance) --}}

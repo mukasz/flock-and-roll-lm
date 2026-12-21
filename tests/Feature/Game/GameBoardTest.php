@@ -284,6 +284,170 @@ class GameBoardTest extends TestCase
         $this->assertSame(1, substr_count($html, 'data-test="victory-modal"'));
     }
 
+    public function test_pvp_board_renders_opponents_bar_with_progress_dogs_and_active_turn_for_three_players(): void
+    {
+        $state = GameState::initial([1, 2, 3]);
+        $state->transferFromBank(2, Animal::Sheep, 1);
+        $state->transferFromBank(2, Animal::Pig, 1);
+        $state->transferFromBank(2, Animal::SmallDog, 1);
+
+        [$game, $users] = $this->createPvpGame($state, playerCount: 3, currentSeat: 2);
+
+        $this->actingAs($users[0])
+            ->get(route('games.show', $game))
+            ->assertOk()
+            ->assertSee('data-test="opponent-panel"', escape: false)
+            ->assertSee('data-test="opponent-card-2"', escape: false)
+            ->assertSee('data-test="opponent-card-3"', escape: false)
+            ->assertDontSee('data-test="opponent-card-1"', escape: false)
+            ->assertSee($users[1]->name)
+            ->assertSee($users[2]->name)
+            ->assertSee('data-test="opponent-progress-2"', escape: false)
+            ->assertSee('3/5')
+            ->assertSee('data-test="opponent-progress-3"', escape: false)
+            ->assertSee('1/5')
+            ->assertSee('data-test="opponent-dog-2-small_dog"', escape: false)
+            ->assertDontSee('data-test="opponent-dog-2-big_dog"', escape: false)
+            ->assertDontSee('data-test="opponent-dog-3-small_dog"', escape: false)
+            ->assertSee('data-test="opponent-turn-badge-2"', escape: false)
+            ->assertDontSee('data-test="opponent-turn-badge-3"', escape: false)
+            ->assertSee('data-test="turn-banner"', escape: false)
+            ->assertSee("Tura gracza: {$users[1]->name}");
+    }
+
+    public function test_pvp_turn_banner_shows_your_turn_for_active_player(): void
+    {
+        [$game, $users] = $this->createPvpGame(GameState::initial([1, 2, 3]), playerCount: 3, currentSeat: 1);
+
+        $html = $this->actingAs($users[0])
+            ->get(route('games.show', $game))
+            ->assertOk()
+            ->assertSee('data-test="turn-banner"', escape: false)
+            ->assertSee('Twoja tura')
+            ->assertDontSee('data-test="opponent-turn-badge-2"', escape: false)
+            ->assertDontSee('data-test="opponent-turn-badge-3"', escape: false)
+            ->getContent();
+
+        $this->assertIsString($html);
+        $bannerPos = strpos($html, 'data-test="turn-banner"');
+        $actionPos = strpos($html, 'data-test="turn-action-panel"');
+        $this->assertNotFalse($bannerPos);
+        $this->assertNotFalse($actionPos);
+        $this->assertLessThan($actionPos, $bannerPos);
+    }
+
+    public function test_pvp_board_marks_opponent_who_left_during_in_progress_game(): void
+    {
+        [$game, $users, $gamePlayers] = $this->createPvpGame(
+            GameState::initial([1, 2, 3]),
+            playerCount: 3,
+            currentSeat: 1,
+        );
+        $gamePlayers[2]->update(['result' => GameResult::Loss]);
+
+        $this->actingAs($users[0])
+            ->get(route('games.show', $game))
+            ->assertOk()
+            ->assertSee('data-test="opponent-left-badge-3"', escape: false)
+            ->assertSee('Opuścił')
+            ->assertDontSee('data-test="opponent-turn-badge-3"', escape: false)
+            ->assertDontSee('data-test="opponent-left-badge-2"', escape: false);
+
+        // Once the game finishes normally, losing players are not labeled as left.
+        $game->update(['status' => GameStatus::Finished]);
+        $gamePlayers[0]->update(['result' => GameResult::Win]);
+        $gamePlayers[1]->update(['result' => GameResult::Loss]);
+
+        $this->actingAs($users[0])
+            ->get(route('games.show', $game))
+            ->assertOk()
+            ->assertDontSee('data-test="opponent-left-badge-2"', escape: false)
+            ->assertDontSee('data-test="opponent-left-badge-3"', escape: false)
+            ->assertDontSee('data-test="opponent-turn-badge-2"', escape: false);
+    }
+
+    public function test_pvp_board_renders_opponent_herd_modal_with_all_seven_species(): void
+    {
+        $state = GameState::initial([1, 2, 3]);
+        $state->transferFromBank(2, Animal::Rabbit, 2); // total: 3
+        $state->transferFromBank(2, Animal::Cow, 1);
+        $state->transferFromBank(2, Animal::BigDog, 1);
+
+        [$game, $users] = $this->createPvpGame($state, playerCount: 3, currentSeat: 1);
+
+        $response = $this->actingAs($users[0])
+            ->get(route('games.show', $game))
+            ->assertOk()
+            ->assertSee('data-test="opponent-herd-modal-2"', escape: false)
+            ->assertSee('data-test="opponent-herd-modal-3"', escape: false)
+            ->assertDontSee('data-test="opponent-herd-modal-1"', escape: false);
+
+        $html = $response->getContent();
+        $this->assertIsString($html);
+        $this->assertSame(1, substr_count($html, 'data-test="opponent-herd-modal-2"'));
+        $this->assertSame(1, substr_count($html, 'data-test="opponent-herd-modal-3"'));
+
+        foreach (Animal::cases() as $animal) {
+            $response->assertSee('data-test="opponent-herd-2-'.$animal->value.'"', escape: false);
+            $response->assertSee('data-test="opponent-herd-3-'.$animal->value.'"', escape: false);
+
+            $expectedSeatTwoCount = $state->herdCount(2, $animal);
+            $this->assertMatchesRegularExpression(
+                '/data-test="opponent-herd-2-'.preg_quote($animal->value, '/').'".*?<span class="text-sm font-bold tabular-nums text-zinc-900 dark:text-zinc-100">\s*'.$expectedSeatTwoCount.'\s*<\/span>/s',
+                $html,
+                "Expected seat 2 modal count for {$animal->value} to be {$expectedSeatTwoCount}.",
+            );
+        }
+    }
+
+    public function test_single_player_board_hides_opponents_bar_and_pvp_turn_banner(): void
+    {
+        [$user, $game] = $this->createGameForUser(GameState::initial([1]));
+
+        $this->actingAs($user)
+            ->get(route('games.show', $game))
+            ->assertOk()
+            ->assertDontSee('data-test="opponent-panel"', escape: false)
+            ->assertDontSee('data-test="turn-banner"', escape: false)
+            ->assertDontSee('data-test="opponent-herd-modal-2"', escape: false);
+    }
+
+    /**
+     * @return array{0: Game, 1: list<User>, 2: list<GamePlayer>}
+     */
+    private function createPvpGame(
+        GameState $state,
+        int $playerCount = 3,
+        GameStatus $status = GameStatus::InProgress,
+        TurnPhase $phase = TurnPhase::Trade,
+        int $currentSeat = 1,
+    ): array {
+        /** @var list<User> $users */
+        $users = User::factory()->count($playerCount)->create()->values()->all();
+        $game = Game::factory()->create([
+            'mode' => GameMode::Pvp,
+            'status' => $status,
+            'phase' => $phase,
+            'turn_count' => 1,
+            'current_seat' => $currentSeat,
+            'state' => $state->toArray(),
+        ]);
+
+        $players = [];
+
+        foreach ($users as $index => $user) {
+            $players[] = GamePlayer::factory()->create([
+                'game_id' => $game->id,
+                'user_id' => $user->id,
+                'seat' => $index + 1,
+                'is_ai' => false,
+                'result' => null,
+            ]);
+        }
+
+        return [$game, $users, $players];
+    }
+
     /**
      * @return array{0: User, 1: Game}
      */

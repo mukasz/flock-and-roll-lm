@@ -200,6 +200,33 @@ class GameStateTest extends TestCase
         $this->assertSame($before, $state->toArray());
     }
 
+    public function test_farm_species_count_counts_distinct_victory_animals_ignoring_guard_dogs_and_duplicates(): void
+    {
+        $state = GameState::initial([1]);
+        $this->assertSame(1, $state->farmSpeciesCount(1));
+
+        $state->transferFromBank(1, Animal::Rabbit, 4);
+        $state->transferFromBank(1, Animal::SmallDog, 1);
+        $state->transferFromBank(1, Animal::BigDog, 1);
+        $this->assertSame(1, $state->farmSpeciesCount(1));
+
+        $state->transferFromBank(1, Animal::Sheep, 2);
+        $state->transferFromBank(1, Animal::Pig, 1);
+        $this->assertSame(3, $state->farmSpeciesCount(1));
+
+        $state->transferFromBank(1, Animal::Cow, 1);
+        $state->transferFromBank(1, Animal::Horse, 1);
+        $this->assertSame(5, $state->farmSpeciesCount(1));
+    }
+
+    public function test_farm_species_count_throws_for_unknown_seat(): void
+    {
+        $state = GameState::initial([1]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $state->farmSpeciesCount(99);
+    }
+
     public function test_has_winning_herd_returns_true_with_all_five_farm_animals_without_dogs(): void
     {
         $state = GameState::initial([1]);
