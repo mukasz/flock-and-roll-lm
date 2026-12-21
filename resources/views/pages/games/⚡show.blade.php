@@ -434,6 +434,9 @@ new #[Title('Plansza gry')] class extends Component {
     $ownedAnimals = $this->ownedAnimals();
     $lastRoll = $this->lastRoll();
     $lastRollSummary = $lastRoll ? $this->lastRollSummary() : null;
+    $herdLimits = $this->herdCountsMap();
+    $bankLimits = $this->bankCountsMap();
+    $tradeBuilderKey = 'trade-builder-'.$game->turn_count.'-'.$game->current_seat.'-'.md5((string) json_encode([$herdLimits, $bankLimits]));
 @endphp
 
 <section
@@ -678,6 +681,7 @@ new #[Title('Plansza gry')] class extends Component {
                                 wire:key="quick-trade-{{ $offer['id'] }}"
                                 wire:click="quickTrade('{{ $offer['id'] }}')"
                                 wire:loading.attr="disabled"
+                                wire:target="quickTrade,skipTrade,submitTrade"
                                 data-test="quick-trade-{{ $offer['id'] }}"
                                 class="flex min-h-12 w-full items-center justify-between rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-left text-sm font-medium text-zinc-900 transition hover:border-emerald-400 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-100 dark:hover:border-emerald-600 dark:hover:bg-emerald-950/40"
                             >
@@ -716,13 +720,14 @@ new #[Title('Plansza gry')] class extends Component {
 
                 {{-- Collapsible custom trade builder (Alpine.js live balance) --}}
                 <div
+                    wire:key="{{ $tradeBuilderKey }}"
                     x-data="{
                         showCustomTrade: false,
                         give: @js($this->emptyTradeMap()),
                         receive: @js($this->emptyTradeMap()),
                         values: @js($this->animalRabbitValues()),
-                        herdLimits: @js($this->herdCountsMap()),
-                        bankLimits: @js($this->bankCountsMap()),
+                        herdLimits: @js($herdLimits),
+                        bankLimits: @js($bankLimits),
                         totalFor(map) {
                             return Object.entries(map).reduce((sum, [key, qty]) => sum + (this.values[key] ?? 0) * (Number(qty) || 0), 0);
                         },
@@ -732,10 +737,13 @@ new #[Title('Plansza gry')] class extends Component {
                         receiveTotal() {
                             return this.totalFor(this.receive);
                         },
+                        hasOverlap() {
+                            return Object.keys(this.give).some((k) => this.give[k] > 0 && this.receive[k] > 0);
+                        },
                         canSubmit() {
                             const g = this.giveTotal();
                             const r = this.receiveTotal();
-                            return g > 0 && r > 0 && g === r;
+                            return g > 0 && r > 0 && g === r && ! this.hasOverlap();
                         },
                         increment(side, key) {
                             const limit = side === 'give' ? (this.herdLimits[key] ?? 0) : (this.bankLimits[key] ?? 0);
@@ -871,10 +879,13 @@ new #[Title('Plansza gry')] class extends Component {
                             x-bind:class="canSubmit() ? 'border-emerald-300 bg-emerald-50/70 dark:border-emerald-700 dark:bg-emerald-950/30' : 'border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800/50'"
                             data-test="trade-balance-bar"
                         >
-                            <div class="flex items-center gap-3 text-xs font-medium text-zinc-700 dark:text-zinc-200">
+                            <div class="flex flex-wrap items-center gap-3 text-xs font-medium text-zinc-700 dark:text-zinc-200">
                                 <span>Oddajesz: <strong class="tabular-nums" x-text="giveTotal()">0</strong> kr.</span>
                                 <span class="text-zinc-400">·</span>
                                 <span>Otrzymujesz: <strong class="tabular-nums" x-text="receiveTotal()">0</strong> kr.</span>
+                                <span x-show="hasOverlap()" x-cloak class="font-semibold text-red-600 dark:text-red-400">
+                                    Nie możesz wymieniać tego samego gatunku.
+                                </span>
                             </div>
 
                             <div class="flex items-center gap-2">

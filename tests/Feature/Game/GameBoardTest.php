@@ -97,6 +97,22 @@ class GameBoardTest extends TestCase
         $this->assertSame(23, $updated->bankCount(Animal::Sheep));
     }
 
+    public function test_board_rejects_unavailable_quick_trade_offer(): void
+    {
+        $initialState = GameState::initial([1]);
+        [$user, $game] = $this->createGameForUser($initialState);
+
+        Livewire::actingAs($user)
+            ->test('pages::games.show', ['game' => $game])
+            ->call('quickTrade', '2_cow_to_1_horse')
+            ->assertSet('actionError', 'Ta szybka wymiana nie jest już dostępna.')
+            ->assertSee('game-error-alert');
+
+        $game->refresh();
+        $this->assertSame(TurnPhase::Trade, $game->phase);
+        $this->assertEquals($initialState->toArray(), $game->state);
+    }
+
     public function test_board_executes_custom_trade_via_livewire_and_handles_domain_error(): void
     {
         $state = GameState::initial([1]);
