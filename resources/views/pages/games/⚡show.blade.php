@@ -2,6 +2,7 @@
 
 use App\Domain\Game\Actions\AbandonGameAction;
 use App\Domain\Game\Actions\AdvancePhaseAction;
+use App\Domain\Game\Actions\StartGameAction;
 use App\Domain\Game\DTO\GameState;
 use App\Domain\Game\Enums\Animal;
 use App\Domain\Game\Enums\DieFace;
@@ -95,12 +96,31 @@ new #[Title('Plansza gry')] class extends Component {
     }
 
     /**
-     * Determine whether the component should poll for updates (prepared for M4 PvP mode).
+     * Determine whether the authenticated host can start the waiting PvP room.
+     */
+    public function canStartGame(int $playerCount): bool
+    {
+        return $this->isHost()
+            && $this->game->mode === GameMode::Pvp
+            && $this->game->status === GameStatus::Waiting
+            && $playerCount >= StartGameAction::MIN_PLAYERS
+            && $playerCount <= StartGameAction::MAX_PLAYERS;
+    }
+
+    /**
+     * Determine whether the component should poll for updates.
+     *
+     * Polling runs in the PvP waiting room and while waiting for another player's turn,
+     * and stops during the logged-in player's own turn so trade composition is not interrupted.
      */
     public function shouldPoll(): bool
     {
-        return $this->game->mode === GameMode::Pvp
-            && $this->game->status->isActive();
+        if ($this->game->mode !== GameMode::Pvp || ! $this->game->status->isActive()) {
+            return false;
+        }
+
+        return $this->game->status === GameStatus::Waiting
+            || $this->game->current_seat !== $this->currentPlayer->seat;
     }
 
     /**
@@ -710,19 +730,31 @@ new #[Title('Plansza gry')] class extends Component {
 
             {{-- Host start control --}}
             @if ($this->isHost())
+                @php
+                    $canStartGame = $this->canStartGame($waitingPlayers->count());
+                @endphp
                 <div class="flex flex-col gap-2 border-t border-zinc-200 pt-4 dark:border-zinc-700 sm:flex-row sm:items-center sm:justify-between">
-                    <p class="text-xs text-zinc-500 dark:text-zinc-400" data-test="min-players-hint">
-                        Potrzeba co najmniej 2 graczy, aby rozpocząć grę.
-                    </p>
+                    @if ($canStartGame)
+                        <p class="text-xs text-emerald-700 dark:text-emerald-400" data-test="ready-to-start-hint">
+                            Wszystko gotowe — możesz rozpocząć grę.
+                        </p>
+                    @else
+                        <p class="text-xs text-zinc-500 dark:text-zinc-400" data-test="min-players-hint">
+                            Potrzeba co najmniej 2 graczy, aby rozpocząć grę.
+                        </p>
+                    @endif
 
-                    <flux:button
-                        type="button"
-                        variant="primary"
-                        disabled
-                        data-test="start-pvp-game-button"
-                    >
-                        Rozpocznij grę
-                    </flux:button>
+                    <form method="POST" action="{{ route('games.start', $game) }}">
+                        @csrf
+                        <flux:button
+                            type="submit"
+                            variant="primary"
+                            :disabled="! $canStartGame"
+                            data-test="start-pvp-game-button"
+                        >
+                            Rozpocznij grę
+                        </flux:button>
+                    </form>
                 </div>
             @else
                 <div class="border-t border-zinc-200 pt-4 dark:border-zinc-700">

@@ -6,6 +6,7 @@ use App\Domain\Game\DTO\GameState;
 use App\Domain\Game\Enums\GameMode;
 use App\Domain\Game\Enums\GameResult;
 use App\Domain\Game\Enums\GameStatus;
+use App\Domain\Game\Enums\TurnPhase;
 use App\Domain\Game\Exceptions\CannotAdvancePhaseException;
 use App\Models\Game;
 use App\Models\GamePlayer;
@@ -95,18 +96,82 @@ class PvpGameStrategy implements GameModeStrategy
     }
 
     /**
-     * Check and apply the PvP win condition (implemented in a later M4 task).
+     * Check and apply the PvP win condition: winner gets Win, remaining active players get Loss.
      */
     public function resolveVictory(Game $game, GamePlayer $player): bool
     {
-        return false;
+        if ($game->status !== GameStatus::InProgress) {
+            return false;
+        }
+
+        $state = GameState::fromArray($game->state ?? []);
+
+        if (! $state->hasSeat($player->seat) || ! $state->hasWinningHerd($player->seat)) {
+            return false;
+        }
+
+        $state->appendLog([
+            'turn' => $game->turn_count,
+            'seat' => $player->seat,
+            'type' => 'win',
+            'summary' => "Tura {$game->turn_count} (Miejsce {$player->seat}): Zwycięstwo! Skompletowano całe stado.",
+        ]);
+
+        $game->update([
+            'status' => GameStatus::Finished,
+            'state' => $state->toArray(),
+        ]);
+
+        $player->update([
+            'result' => GameResult::Win,
+        ]);
+
+        $game->players()
+            ->where('id', '!=', $player->id)
+            ->whereNull('result')
+            ->update([
+                'result' => GameResult::Loss->value,
+            ]);
+
+        return true;
     }
 
     /**
-     * Reject turn advancement until PvP gameplay turns are enabled in M4.
+     * Advance the active PvP seat cyclically and increment turn_count after a full round.
      */
     public function endTurn(Game $game, GamePlayer $player): void
     {
-        throw CannotAdvancePhaseException::forStatus($game->status);
+        if ($game->status !== GameStatus::InProgress) {
+            throw CannotAdvancePhaseException::forStatus($game->status);
+        }
+
+        /** @var list<int> $activeSeats */
+        $activeSeats = $game->players()
+            ->whereNull('result')
+            ->orderBy('seat')
+            ->pluck('seat')
+            ->map(static fn (mixed $seat): int => (int) $seat)
+            ->values()
+            ->all();
+
+        if ($activeSeats === []) {
+            throw CannotAdvancePhaseException::forStatus($game->status);
+        }
+
+        $currentIndex = array_search($game->current_seat, $activeSeats, true);
+
+        if ($currentIndex === false || $currentIndex >= count($activeSeats) - 1) {
+            $nextSeat = $activeSeats[0];
+            $nextTurnCount = $game->turn_count + 1;
+        } else {
+            $nextSeat = $activeSeats[$currentIndex + 1];
+            $nextTurnCount = $game->turn_count;
+        }
+
+        $game->update([
+            'current_seat' => $nextSeat,
+            'phase' => TurnPhase::Trade,
+            'turn_count' => $nextTurnCount,
+        ]);
     }
 }

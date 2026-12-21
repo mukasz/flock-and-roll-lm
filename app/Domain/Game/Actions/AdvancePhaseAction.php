@@ -2,6 +2,7 @@
 
 namespace App\Domain\Game\Actions;
 
+use App\Domain\Game\Actions\Concerns\LocksGameAndPlayer;
 use App\Domain\Game\Enums\GameStatus;
 use App\Domain\Game\Exceptions\CannotAdvancePhaseException;
 use App\Domain\Game\Phases\GamePhaseResolver;
@@ -13,6 +14,8 @@ use Illuminate\Support\Facades\DB;
 
 class AdvancePhaseAction
 {
+    use LocksGameAndPlayer;
+
     public function __construct(
         private readonly GamePhaseResolver $phaseResolver,
     ) {}
@@ -37,35 +40,6 @@ class AdvancePhaseAction
 
             $this->phaseResolver->resolve($lockedGame->phase)->handle($lockedGame, $player, $payload);
         });
-    }
-
-    /**
-     * Fetch and pessimistically lock the game row.
-     */
-    private function lockGame(int $gameId): Game
-    {
-        return Game::query()
-            ->whereKey($gameId)
-            ->lockForUpdate()
-            ->firstOrFail();
-    }
-
-    /**
-     * Find the participant record or throw an authorization exception.
-     *
-     * @throws AuthorizationException
-     */
-    private function findAuthorizedPlayer(Game $game, User $user): GamePlayer
-    {
-        $player = $game->players()
-            ->where('user_id', $user->id)
-            ->first();
-
-        if (! $player instanceof GamePlayer) {
-            throw new AuthorizationException('Nie jesteś uczestnikiem tej gry.');
-        }
-
-        return $player;
     }
 
     /**
