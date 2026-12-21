@@ -77,7 +77,7 @@ new #[Title('Plansza gry')] class extends Component {
      */
     public function inviteUrl(): string
     {
-        return url('/games/join/'.$this->game->code);
+        return route('games.join', ['code' => $this->game->code]);
     }
 
     /**

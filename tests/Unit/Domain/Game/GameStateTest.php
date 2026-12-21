@@ -240,6 +240,35 @@ class GameStateTest extends TestCase
         $state->hasWinningHerd(99);
     }
 
+    public function test_add_seat_initializes_herd_and_transfers_starting_rabbit_from_bank(): void
+    {
+        $state = GameState::initial([1]);
+
+        $state->addSeat(2);
+
+        $this->assertTrue($state->hasSeat(2));
+        $this->assertSame(58, $state->bankCount(Animal::Rabbit));
+        $this->assertSame(1, $state->herdCount(2, Animal::Rabbit));
+        $this->assertSame(0, $state->herdCount(2, Animal::Sheep));
+        $this->assertTotalPoolMatchesLimits($state, [1, 2]);
+    }
+
+    public function test_add_seat_throws_for_non_positive_seat(): void
+    {
+        $state = GameState::initial([1]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $state->addSeat(0);
+    }
+
+    public function test_add_seat_throws_for_duplicate_seat(): void
+    {
+        $state = GameState::initial([1]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $state->addSeat(1);
+    }
+
     /**
      * @param  list<int>  $seats
      */

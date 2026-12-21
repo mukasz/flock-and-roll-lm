@@ -45,6 +45,12 @@ new #[Title('Lobby gier')] class extends Component {
         </div>
     @endif
 
+    @if (session('error'))
+        <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/50 dark:text-red-300" role="alert" data-test="lobby-error-alert">
+            {{ session('error') }}
+        </div>
+    @endif
+
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
             <flux:heading size="xl">Lobby gier</flux:heading>
