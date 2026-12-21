@@ -3,6 +3,7 @@
 namespace App\Domain\Game\Exceptions;
 
 use App\Domain\Game\Enums\GameStatus;
+use App\Domain\Game\Enums\TurnPhase;
 use DomainException;
 
 class CannotAdvancePhaseException extends DomainException
@@ -13,6 +14,14 @@ class CannotAdvancePhaseException extends DomainException
     public static function forStatus(GameStatus $status): self
     {
         return new self("Nie można wykonać ruchu w grze o statusie '{$status->value}'.");
+    }
+
+    /**
+     * Create an exception when an action is attempted during an unexpected turn phase.
+     */
+    public static function forPhase(TurnPhase $expected, TurnPhase $actual): self
+    {
+        return new self("Oczekiwano fazy '{$expected->value}', aktualna faza to '{$actual->value}'.");
     }
 
     /**

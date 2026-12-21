@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Domain\Game\Contracts\DiceRoller;
+use App\Domain\Game\Services\RandomDiceRoller;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +18,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(DiceRoller::class, RandomDiceRoller::class);
     }
 
     /**

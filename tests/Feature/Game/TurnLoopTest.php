@@ -2,6 +2,10 @@
 
 namespace Tests\Feature\Game;
 
+use App\Domain\Game\Contracts\DiceRoller;
+use App\Domain\Game\DTO\GameState;
+use App\Domain\Game\Enums\Animal;
+use App\Domain\Game\Enums\DieFace;
 use App\Domain\Game\Enums\GameMode;
 use App\Domain\Game\Enums\GameResult;
 use App\Domain\Game\Enums\GameStatus;
@@ -18,6 +22,17 @@ class TurnLoopTest extends TestCase
 
     public function test_single_player_completes_full_turn_loop_and_advances_turn_count(): void
     {
+        $this->app->instance(DiceRoller::class, new class implements DiceRoller
+        {
+            public function roll(): array
+            {
+                return [
+                    'green' => DieFace::Rabbit,
+                    'red' => DieFace::Sheep,
+                ];
+            }
+        });
+
         $user = User::factory()->create();
         $game = Game::factory()->create([
             'mode' => GameMode::Single,
@@ -25,7 +40,7 @@ class TurnLoopTest extends TestCase
             'phase' => TurnPhase::Trade,
             'turn_count' => 1,
             'current_seat' => 1,
-            'state' => ['last_roll' => null],
+            'state' => GameState::initial([1])->toArray(),
         ]);
         GamePlayer::factory()->create([
             'game_id' => $game->id,
@@ -44,20 +59,25 @@ class TurnLoopTest extends TestCase
         $this->assertSame(1, $game->turn_count);
         $this->assertNull($game->state['last_roll'] ?? null);
 
-        // Phase 2: Roll dice (fixed sheep/pig stub) -> automatically advances to turn 2, trade phase
+        // Phase 2: Roll dice -> breeds rabbit (1 -> 2), records log, advances to turn 2, trade phase
         $this->actingAs($user)
             ->post(route('games.action', $game))
             ->assertRedirect(route('games.show', $game));
 
         $game->refresh();
+        $state = GameState::fromArray($game->state ?? []);
         $this->assertSame(TurnPhase::Trade, $game->phase);
         $this->assertSame(2, $game->turn_count);
         $this->assertEquals([
-            'green' => 'sheep',
-            'red' => 'pig',
+            'green' => 'rabbit',
+            'red' => 'sheep',
             'seat' => 1,
             'turn' => 1,
-        ], $game->state['last_roll'] ?? null);
+        ], $state->lastRoll());
+        $this->assertSame(2, $state->herdCount(1, Animal::Rabbit));
+        $this->assertSame(58, $state->bankCount(Animal::Rabbit));
+        $this->assertCount(1, $state->log());
+        $this->assertSame(['rabbit' => 1], $state->log()[0]['gains']);
     }
 
     public function test_non_participant_is_forbidden_from_advancing_phase(): void
@@ -248,6 +268,25 @@ class TurnLoopTest extends TestCase
             ->assertSee('Owca')
             ->assertSee('Świnia')
             ->assertSee('Tura 1 · Miejsce 1');
+
+        $game->update([
+            'state' => [
+                'last_roll' => [
+                    'green' => 'wolf',
+                    'red' => 'fox',
+                    'seat' => 1,
+                    'turn' => 2,
+                ],
+            ],
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('games.show', $game))
+            ->assertOk()
+            ->assertSee('last-roll-panel')
+            ->assertSee('Wilk')
+            ->assertSee('Lis')
+            ->assertSee('Tura 2 · Miejsce 1');
     }
 
     public function test_board_hides_turn_action_buttons_when_not_players_turn_or_inactive_game(): void

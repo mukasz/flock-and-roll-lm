@@ -224,6 +224,60 @@ class GameState
     }
 
     /**
+     * Get the last recorded dice roll, if any.
+     */
+    public function lastRoll(): mixed
+    {
+        return $this->lastRoll;
+    }
+
+    /**
+     * Set the last recorded dice roll.
+     *
+     * @param  array{green: string, red: string, seat: int, turn: int}  $lastRoll
+     */
+    public function setLastRoll(array $lastRoll): void
+    {
+        $this->lastRoll = $lastRoll;
+    }
+
+    /**
+     * Get the persisted event log entries.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function log(): array
+    {
+        $rawLog = $this->extra['log'] ?? [];
+
+        if (! is_array($rawLog)) {
+            return [];
+        }
+
+        $entries = [];
+
+        foreach ($rawLog as $entry) {
+            if (is_array($entry)) {
+                $entries[] = $entry;
+            }
+        }
+
+        return $entries;
+    }
+
+    /**
+     * Append a structured entry to the game event log.
+     *
+     * @param  array<string, mixed>  $entry
+     */
+    public function appendLog(array $entry): void
+    {
+        $log = $this->log();
+        $log[] = $entry;
+        $this->extra['log'] = $log;
+    }
+
+    /**
      * @return array<string, int>
      */
     private static function emptyPool(): array

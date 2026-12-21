@@ -32,7 +32,7 @@ Twoim zadaniem jest analiza wymagania lub zadania z Lineara i przygotowanie prec
      - Informacja, czy wymagana jest nowa migracja.
      - Wskazanie operacji wymagających `DB::transaction()` + `lockForUpdate()` oraz opis zmian w strukturze `games.state` (`JSONB`).
    - **Plan testów w PHPUnit (Checklist przypadków brzegowych):**
-     - Konkretna lista scenariuszy `test_...()` do napisania w `tests/` (happy path + edge-case'y: limity puli banku, kolejność drapieżników przed rozmnażaniem, ochrona psami, autoryzacja, wszystkie nieaktywne statusy).
+     - Konkretna lista scenariuszy `test_...()` do napisania w `tests/` (happy path + edge-case'y: limity puli banku, kolejność rozmnażania przed drapieżnikami, ochrona psami, autoryzacja, wszystkie nieaktywne statusy).
    - **Niejasności / Pytania przed startem (opcjonalnie):**
      - Jeśli w wymaganiu brakuje decyzji produktowej lub brzegowej, wypisz maksymalnie 2–3 krótkie pytania do użytkownika.
 

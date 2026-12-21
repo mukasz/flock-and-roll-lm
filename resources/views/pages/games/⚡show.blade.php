@@ -2,6 +2,7 @@
 
 use App\Domain\Game\DTO\GameState;
 use App\Domain\Game\Enums\Animal;
+use App\Domain\Game\Enums\DieFace;
 use App\Domain\Game\Enums\GameStatus;
 use App\Domain\Game\Enums\TurnPhase;
 use App\Models\Game;
@@ -110,15 +111,11 @@ new #[Title('Plansza gry')] class extends Component {
     }
 
     /**
-     * Map a temporary roll symbol key to its Polish display label.
+     * Map a roll symbol key to its Polish display label.
      */
     public function formatRollSymbol(string $symbol): string
     {
-        return match ($symbol) {
-            'sheep' => 'Owca',
-            'pig' => 'Świnia',
-            default => $symbol,
-        };
+        return DieFace::tryFrom($symbol)?->label() ?? $symbol;
     }
 }; ?>
 
