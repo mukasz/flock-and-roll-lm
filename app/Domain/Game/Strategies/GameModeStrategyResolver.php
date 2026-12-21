@@ -14,9 +14,12 @@ class GameModeStrategyResolver
      */
     private array $strategies = [];
 
-    public function __construct(SinglePlayerStrategy $singlePlayerStrategy)
-    {
+    public function __construct(
+        SinglePlayerStrategy $singlePlayerStrategy,
+        PvpGameStrategy $pvpGameStrategy,
+    ) {
         $this->register($singlePlayerStrategy);
+        $this->register($pvpGameStrategy);
     }
 
     /**

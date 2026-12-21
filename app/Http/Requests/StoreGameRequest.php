@@ -25,7 +25,7 @@ class StoreGameRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'mode' => ['required', 'string', Rule::in([GameMode::Single->value])],
+            'mode' => ['required', 'string', Rule::in([GameMode::Single->value, GameMode::Pvp->value])],
         ];
     }
 
