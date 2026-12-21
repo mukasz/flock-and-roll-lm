@@ -22,7 +22,7 @@ class HealthAndProxyTest extends TestCase
             'X-Forwarded-Host' => 'flock-and-roll.onrender.com',
         ])->get('/');
 
-        $response->assertOk();
+        $response->assertRedirect('https://flock-and-roll.onrender.com/login');
         $this->assertTrue(request()->isSecure());
         $this->assertSame('https://flock-and-roll.onrender.com/lobby', url('/lobby'));
     }

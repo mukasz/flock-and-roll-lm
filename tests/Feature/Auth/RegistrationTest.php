@@ -25,8 +25,13 @@ class RegistrationTest extends TestCase
         $response = $this->get(route('register'));
 
         $response->assertOk()
+            ->assertSee('max-w-[360px]', false)
             ->assertSee('name="registration_key"', false)
-            ->assertSee('Klucz rejestracji (UUID)');
+            ->assertSee('Klucz rejestracji (UUID)')
+            ->assertSee('data-test="login-link"', false)
+            ->assertSee(route('login'), false)
+            ->assertSee('Masz już konto?')
+            ->assertSee('Zaloguj się');
     }
 
     public function test_new_users_can_register_with_valid_unused_key(): void
@@ -45,7 +50,7 @@ class RegistrationTest extends TestCase
         ]);
 
         $response->assertSessionHasNoErrors()
-            ->assertRedirect(route('dashboard', absolute: false));
+            ->assertRedirect(route('lobby', absolute: false));
 
         $this->assertAuthenticated();
 

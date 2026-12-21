@@ -15,7 +15,15 @@ class AuthenticationTest extends TestCase
     {
         $response = $this->get(route('login'));
 
-        $response->assertOk();
+        $response->assertOk()
+            ->assertSee('max-w-[360px]', false)
+            ->assertSee('min-h-dvh', false)
+            ->assertSee('images/flock-and-roll-logo.png', false)
+            ->assertSee('data-test="login-button"', false)
+            ->assertSee('data-test="register-link"', false)
+            ->assertSee(route('register'), false)
+            ->assertSee('Nie masz jeszcze konta?')
+            ->assertSee('Zarejestruj się');
     }
 
     public function test_users_can_authenticate_using_the_login_screen(): void
@@ -29,7 +37,7 @@ class AuthenticationTest extends TestCase
 
         $response
             ->assertSessionHasNoErrors()
-            ->assertRedirect(route('dashboard', absolute: false));
+            ->assertRedirect(route('lobby', absolute: false));
 
         $this->assertAuthenticated();
     }
