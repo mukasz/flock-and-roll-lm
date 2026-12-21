@@ -100,6 +100,10 @@ class PvpGameStrategy implements GameModeStrategy
      */
     public function resolveVictory(Game $game, GamePlayer $player): bool
     {
+        if ($game->status !== GameStatus::InProgress) {
+            return false;
+        }
+
         $state = GameState::fromArray($game->state ?? []);
 
         if (! $state->hasSeat($player->seat) || ! $state->hasWinningHerd($player->seat)) {

@@ -64,7 +64,7 @@ class GameController extends Controller
 
         try {
             $action->execute($game, $user);
-        } catch (CannotStartGameException $exception) {
+        } catch (CannotStartGameException|InsufficientAnimalsException $exception) {
             return redirect()
                 ->route('games.show', $game)
                 ->with('error', $exception->getMessage());

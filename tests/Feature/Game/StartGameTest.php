@@ -111,6 +111,21 @@ class StartGameTest extends TestCase
         $this->assertSame(GameStatus::Waiting, $game->fresh()->status);
     }
 
+    public function test_host_cannot_start_pvp_game_with_more_than_five_players(): void
+    {
+        $players = User::factory()->count(6)->create()->all();
+        $host = $players[0];
+
+        $game = $this->createWaitingPvpGame($players);
+
+        $this->actingAs($host)
+            ->post(route('games.start', $game))
+            ->assertRedirect(route('games.show', $game))
+            ->assertSessionHas('error');
+
+        $this->assertSame(GameStatus::Waiting, $game->fresh()->status);
+    }
+
     public function test_non_host_cannot_start_pvp_game(): void
     {
         $host = User::factory()->create();

@@ -138,6 +138,32 @@ class PvpGameStrategyTest extends TestCase
         $this->assertNull($player->fresh()->result);
     }
 
+    public function test_pvp_strategy_resolve_victory_returns_false_for_non_in_progress_game(): void
+    {
+        $state = GameState::initial([1]);
+        $state->transferFromBank(1, Animal::Sheep, 1);
+        $state->transferFromBank(1, Animal::Pig, 1);
+        $state->transferFromBank(1, Animal::Cow, 1);
+        $state->transferFromBank(1, Animal::Horse, 1);
+
+        foreach ([GameStatus::Waiting, GameStatus::Finished, GameStatus::Abandoned] as $status) {
+            $game = Game::factory()->create([
+                'mode' => GameMode::Pvp,
+                'status' => $status,
+                'state' => $state->toArray(),
+            ]);
+            $player = GamePlayer::factory()->create([
+                'game_id' => $game->id,
+                'seat' => 1,
+                'result' => null,
+            ]);
+
+            $this->assertFalse((new PvpGameStrategy)->resolveVictory($game, $player));
+            $this->assertSame($status, $game->fresh()->status);
+            $this->assertNull($player->fresh()->result);
+        }
+    }
+
     public function test_pvp_strategy_resolve_victory_finishes_game_with_win_and_losses_for_other_active_players(): void
     {
         $state = GameState::initial([1, 2, 3]);

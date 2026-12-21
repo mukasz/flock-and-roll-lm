@@ -2,11 +2,13 @@
 
 namespace App\Domain\Game\Actions;
 
+use App\Domain\Game\Actions\Concerns\LocksGameAndPlayer;
 use App\Domain\Game\DTO\GameState;
 use App\Domain\Game\Enums\GameMode;
 use App\Domain\Game\Enums\GameStatus;
 use App\Domain\Game\Enums\TurnPhase;
 use App\Domain\Game\Exceptions\CannotStartGameException;
+use App\Domain\Game\Exceptions\InsufficientAnimalsException;
 use App\Models\Game;
 use App\Models\GamePlayer;
 use App\Models\User;
@@ -16,6 +18,8 @@ use Illuminate\Support\Facades\DB;
 
 class StartGameAction
 {
+    use LocksGameAndPlayer;
+
     public const int MIN_PLAYERS = 2;
 
     public const int MAX_PLAYERS = 5;
@@ -25,6 +29,7 @@ class StartGameAction
      *
      * @throws AuthorizationException
      * @throws CannotStartGameException
+     * @throws InsufficientAnimalsException
      */
     public function execute(Game $game, User $user): void
     {
@@ -55,35 +60,6 @@ class StartGameAction
                 'state' => $state->toArray(),
             ]);
         });
-    }
-
-    /**
-     * Fetch and pessimistically lock the game row.
-     */
-    private function lockGame(int $gameId): Game
-    {
-        return Game::query()
-            ->whereKey($gameId)
-            ->lockForUpdate()
-            ->firstOrFail();
-    }
-
-    /**
-     * Find the participant record or throw an authorization exception.
-     *
-     * @throws AuthorizationException
-     */
-    private function findAuthorizedPlayer(Game $game, User $user): GamePlayer
-    {
-        $player = $game->players()
-            ->where('user_id', $user->id)
-            ->first();
-
-        if (! $player instanceof GamePlayer) {
-            throw new AuthorizationException('Nie jesteś uczestnikiem tej gry.');
-        }
-
-        return $player;
     }
 
     /**
@@ -141,6 +117,8 @@ class StartGameAction
      * Starting rabbits are granted from the bank on room creation and join; never double-grant here.
      *
      * @param  Collection<int, GamePlayer>  $activePlayers
+     *
+     * @throws InsufficientAnimalsException
      */
     private function ensureSeatsInitialized(GameState $state, Collection $activePlayers): void
     {
