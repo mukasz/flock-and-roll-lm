@@ -3,22 +3,25 @@
     <head>
         @include('partials.head')
     </head>
-    <body class="min-h-screen bg-neutral-100 antialiased dark:bg-linear-to-b dark:from-neutral-950 dark:to-neutral-900">
-        <div class="bg-muted flex min-h-svh flex-col items-center justify-center gap-6 p-6 md:p-10">
-            <div class="flex w-full max-w-md flex-col gap-6">
-                <a href="{{ route('home') }}" class="flex flex-col items-center gap-2 font-medium" wire:navigate>
-                    <span class="flex h-9 w-9 items-center justify-center rounded-md">
-                        <x-app-logo-icon class="size-9 fill-current text-black dark:text-white" />
+    <body class="min-h-dvh bg-zinc-50 antialiased dark:bg-zinc-950">
+        <div class="flex min-h-dvh flex-col items-center justify-center gap-4 px-4 py-8">
+            <div class="flex w-full max-w-[360px] flex-col gap-4">
+                <a href="{{ route('home') }}" class="flex flex-col items-center gap-3 text-center" wire:navigate>
+                    <x-app-logo-icon class="size-12 shadow-xs" />
+                    <span class="text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+                        Flock &amp; Roll
                     </span>
-
-                    <span class="sr-only">{{ config('app.name', 'Laravel') }}</span>
                 </a>
 
-                <div class="flex flex-col gap-6">
-                    <div class="rounded-xl border bg-white dark:bg-stone-950 dark:border-stone-800 text-stone-800 shadow-xs">
-                        <div class="px-10 py-8">{{ $slot }}</div>
-                    </div>
+                <div class="rounded-xl border border-zinc-200 bg-white px-6 py-6 text-zinc-900 shadow-xs dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100">
+                    {{ $slot }}
                 </div>
+
+                @isset($footer)
+                    <div class="rounded-xl border border-zinc-200 bg-white px-6 py-4 text-center text-sm text-zinc-600 shadow-xs dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                        {{ $footer }}
+                    </div>
+                @endisset
             </div>
         </div>
 

@@ -3,11 +3,10 @@
 use App\Http\Controllers\GameController;
 use Illuminate\Support\Facades\Route;
 
-Route::view('/', 'welcome')->name('home');
-
-Route::middleware(['auth', 'verified'])->group(function () {
-    Route::view('dashboard', 'dashboard')->name('dashboard');
-});
+Route::get('/', fn () => auth()->check()
+    ? redirect()->route('lobby')
+    : redirect()->route('login')
+)->name('home');
 
 Route::middleware(['auth'])->group(function () {
     Route::livewire('lobby', 'pages::lobby')->name('lobby');

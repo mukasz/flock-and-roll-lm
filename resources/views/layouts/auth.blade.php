@@ -1,3 +1,9 @@
-<x-layouts::auth.simple :title="$title ?? null">
+<x-layouts::auth.card :title="$title ?? null">
     {{ $slot }}
-</x-layouts::auth.simple>
+
+    @isset($footer)
+        <x-slot:footer>
+            {{ $footer }}
+        </x-slot:footer>
+    @endisset
+</x-layouts::auth.card>
