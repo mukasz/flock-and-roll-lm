@@ -53,10 +53,18 @@ class PvpGameStrategy implements GameModeStrategy
     }
 
     /**
-     * Mark the PvP waiting room as abandoned and record a loss for the leaving player.
+     * Abandon a PvP room: host closes the waiting room; a non-host only records a loss for themselves.
      */
     public function abandon(Game $game, GamePlayer $player): void
     {
+        if ($game->status === GameStatus::Waiting && $player->seat !== 1) {
+            $player->update([
+                'result' => GameResult::Loss,
+            ]);
+
+            return;
+        }
+
         $game->update([
             'status' => GameStatus::Abandoned,
         ]);

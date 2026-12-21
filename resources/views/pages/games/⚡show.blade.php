@@ -606,6 +606,7 @@ new #[Title('Plansza gry')] class extends Component {
                 x-data="{
                     inviteUrl: @js($inviteUrl),
                     copied: false,
+                    copiedTimer: null,
                     copyLink() {
                         if (navigator.clipboard && navigator.clipboard.writeText) {
                             navigator.clipboard.writeText(this.inviteUrl).then(() => {
@@ -626,8 +627,14 @@ new #[Title('Plansza gry')] class extends Component {
                         this.markCopied();
                     },
                     markCopied() {
+                        if (this.copiedTimer) {
+                            clearTimeout(this.copiedTimer);
+                        }
                         this.copied = true;
-                        setTimeout(() => { this.copied = false; }, 2000);
+                        this.copiedTimer = setTimeout(() => {
+                            this.copied = false;
+                            this.copiedTimer = null;
+                        }, 2000);
                     }
                 }"
             >

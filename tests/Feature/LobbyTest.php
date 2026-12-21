@@ -235,7 +235,7 @@ class LobbyTest extends TestCase
 
         $this->assertSame('Gra solo', GameMode::Single->label());
         $this->assertSame('Z komputerem', GameMode::Ai->label());
-        $this->assertSame('1v1', GameMode::Pvp->label());
+        $this->assertSame('PvP (2–5 graczy)', GameMode::Pvp->label());
 
         $this->assertSame('Wygrana', GameResult::Win->label());
         $this->assertSame('Przegrana', GameResult::Loss->label());

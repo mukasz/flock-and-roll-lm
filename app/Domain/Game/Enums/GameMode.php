@@ -16,7 +16,7 @@ enum GameMode: string
         return match ($this) {
             self::Single => 'Gra solo',
             self::Ai => 'Z komputerem',
-            self::Pvp => '1v1',
+            self::Pvp => 'PvP (2–5 graczy)',
         };
     }
 }

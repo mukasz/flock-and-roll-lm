@@ -73,6 +73,34 @@ class PvpGameStrategyTest extends TestCase
         $this->assertSame(GameResult::Loss, $player->fresh()->result);
     }
 
+    public function test_pvp_strategy_abandon_by_non_host_in_waiting_room_keeps_game_waiting(): void
+    {
+        $host = User::factory()->create();
+        $guest = User::factory()->create();
+        $game = Game::factory()->create([
+            'mode' => GameMode::Pvp,
+            'status' => GameStatus::Waiting,
+        ]);
+        $hostPlayer = GamePlayer::factory()->create([
+            'game_id' => $game->id,
+            'user_id' => $host->id,
+            'seat' => 1,
+            'result' => null,
+        ]);
+        $guestPlayer = GamePlayer::factory()->create([
+            'game_id' => $game->id,
+            'user_id' => $guest->id,
+            'seat' => 2,
+            'result' => null,
+        ]);
+
+        (new PvpGameStrategy)->abandon($game, $guestPlayer);
+
+        $this->assertSame(GameStatus::Waiting, $game->fresh()->status);
+        $this->assertNull($hostPlayer->fresh()->result);
+        $this->assertSame(GameResult::Loss, $guestPlayer->fresh()->result);
+    }
+
     public function test_pvp_strategy_resolve_victory_returns_false(): void
     {
         $user = User::factory()->create();
