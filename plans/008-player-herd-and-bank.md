@@ -38,7 +38,7 @@ Wprowadzenie pełnego modelu zasobów rozgrywki (`bank` oraz `seats` ze stadami 
      (`Królik`, `Owca`, `Świnia`, `Krowa`, `Koń`, `Mały pies`, `Duży pies`)
 
 2. **`app/Domain/Game/Exceptions/InsufficientAnimalsException.php`** *(nowy)*
-   - Rozszerza `\RuntimeException` (spójnie z pozostałymi wyjątkami w `app/Domain/Game/Exceptions/`).
+   - Rozszerza `\DomainException` (spójnie z pozostałymi wyjątkami w `app/Domain/Game/Exceptions/`).
    - Nazwane konstruktory statyczne:
      ```php
      public static function inBank(Animal $animal, int $requested, int $available): self

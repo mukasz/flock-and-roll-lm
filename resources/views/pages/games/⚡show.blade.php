@@ -15,6 +15,8 @@ new #[Title('Plansza gry')] class extends Component {
 
     public GamePlayer $currentPlayer;
 
+    private ?GameState $cachedGameState = null;
+
     /**
      * Authorize the authenticated participant and bind the game.
      */
@@ -53,7 +55,7 @@ new #[Title('Plansza gry')] class extends Component {
      */
     public function gameState(): GameState
     {
-        return GameState::fromArray($this->game->state ?? []);
+        return $this->cachedGameState ??= GameState::fromArray($this->game->state ?? []);
     }
 
     /**

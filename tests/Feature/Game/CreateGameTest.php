@@ -163,15 +163,45 @@ class CreateGameTest extends TestCase
             ->assertSee('bank-panel')
             ->assertSee('Bank');
 
-        foreach (Animal::cases() as $animal) {
-            $response->assertSee($animal->label());
-            $response->assertSee("player-herd-{$animal->value}");
-            $response->assertSee("bank-{$animal->value}");
-        }
+        $expectedHerd = [
+            Animal::Rabbit->value => 1,
+            Animal::Sheep->value => 0,
+            Animal::Pig->value => 0,
+            Animal::Cow->value => 0,
+            Animal::Horse->value => 0,
+            Animal::SmallDog->value => 0,
+            Animal::BigDog->value => 0,
+        ];
 
-        $response->assertSee('59');
-        $response->assertSee('24');
-        $response->assertSee('20');
-        $response->assertSee('12');
+        $expectedBank = [
+            Animal::Rabbit->value => 59,
+            Animal::Sheep->value => 24,
+            Animal::Pig->value => 20,
+            Animal::Cow->value => 12,
+            Animal::Horse->value => 6,
+            Animal::SmallDog->value => 4,
+            Animal::BigDog->value => 2,
+        ];
+
+        $html = $response->getContent();
+        $this->assertIsString($html);
+
+        $document = new \DOMDocument;
+        libxml_use_internal_errors(true);
+        $document->loadHTML('<?xml encoding="utf-8" ?>'.$html);
+        libxml_clear_errors();
+        $xpath = new \DOMXPath($document);
+
+        foreach (Animal::cases() as $animal) {
+            $herdNode = $xpath->query("//*[@data-test='player-herd-{$animal->value}']")->item(0);
+            $this->assertNotNull($herdNode, "Missing player-herd-{$animal->value} element.");
+            $this->assertStringContainsString($animal->label(), $herdNode->textContent);
+            $this->assertMatchesRegularExpression('/\b'.$expectedHerd[$animal->value].'\b/', $herdNode->textContent);
+
+            $bankNode = $xpath->query("//*[@data-test='bank-{$animal->value}']")->item(0);
+            $this->assertNotNull($bankNode, "Missing bank-{$animal->value} element.");
+            $this->assertStringContainsString($animal->label(), $bankNode->textContent);
+            $this->assertMatchesRegularExpression('/\b'.$expectedBank[$animal->value].'\b/', $bankNode->textContent);
+        }
     }
 }

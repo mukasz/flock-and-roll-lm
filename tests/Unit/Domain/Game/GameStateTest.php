@@ -189,6 +189,17 @@ class GameStateTest extends TestCase
         $state->transferToBank(99, Animal::Rabbit, 1);
     }
 
+    public function test_transfers_with_zero_amount_return_zero_and_leave_state_unchanged(): void
+    {
+        $state = GameState::initial([1]);
+        $before = $state->toArray();
+
+        $this->assertSame(0, $state->transferFromBank(1, Animal::Rabbit, 0));
+        $this->assertSame(0, $state->transferFromBank(1, Animal::BigDog, 0, allowPartial: true));
+        $this->assertSame(0, $state->transferToBank(1, Animal::Sheep, 0));
+        $this->assertSame($before, $state->toArray());
+    }
+
     /**
      * @param  list<int>  $seats
      */
