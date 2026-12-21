@@ -2,6 +2,7 @@
 
 namespace App\Domain\Game\Strategies;
 
+use App\Domain\Game\DTO\GameState;
 use App\Domain\Game\Enums\GameMode;
 use App\Domain\Game\Enums\GameResult;
 use App\Domain\Game\Enums\GameStatus;
@@ -35,9 +36,7 @@ class SinglePlayerStrategy implements GameModeStrategy
      */
     public function initialState(): array
     {
-        return [
-            'last_roll' => null,
-        ];
+        return GameState::initial([1])->toArray();
     }
 
     /**

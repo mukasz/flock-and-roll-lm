@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Game;
 
+use App\Domain\Game\DTO\GameState;
+use App\Domain\Game\Enums\Animal;
 use App\Domain\Game\Enums\GameMode;
 use App\Domain\Game\Enums\GameStatus;
 use App\Domain\Game\Enums\TurnPhase;
@@ -34,7 +36,7 @@ class CreateGameTest extends TestCase
         $this->assertSame(TurnPhase::Trade, $game->phase);
         $this->assertSame(1, $game->turn_count);
         $this->assertSame(1, $game->current_seat);
-        $this->assertSame(['last_roll' => null], $game->state);
+        $this->assertEquals(GameState::initial([1])->toArray(), $game->state);
 
         $player = GamePlayer::query()->where('game_id', $game->id)->first();
 
@@ -141,5 +143,35 @@ class CreateGameTest extends TestCase
             ->assertSee('Gra solo')
             ->assertSee('Wymiana')
             ->assertSee('1');
+    }
+
+    public function test_game_screen_renders_player_herd_and_bank_pools(): void
+    {
+        $owner = User::factory()->create();
+
+        $this->actingAs($owner)->post(route('games.store'), [
+            'mode' => GameMode::Single->value,
+        ]);
+
+        $game = Game::query()->firstOrFail();
+
+        $response = $this->actingAs($owner)
+            ->get(route('games.show', $game))
+            ->assertOk()
+            ->assertSee('player-herd-panel')
+            ->assertSee('Twoje stado')
+            ->assertSee('bank-panel')
+            ->assertSee('Bank');
+
+        foreach (Animal::cases() as $animal) {
+            $response->assertSee($animal->label());
+            $response->assertSee("player-herd-{$animal->value}");
+            $response->assertSee("bank-{$animal->value}");
+        }
+
+        $response->assertSee('59');
+        $response->assertSee('24');
+        $response->assertSee('20');
+        $response->assertSee('12');
     }
 }
