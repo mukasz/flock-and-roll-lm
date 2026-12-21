@@ -2,6 +2,7 @@
 
 namespace App\Domain\Game\Phases;
 
+use App\Domain\Game\Services\RollService;
 use App\Domain\Game\Strategies\GameModeStrategyResolver;
 use App\Models\Game;
 use App\Models\GamePlayer;
@@ -10,26 +11,17 @@ class RollPhaseHandler implements GamePhaseHandler
 {
     public function __construct(
         private readonly GameModeStrategyResolver $strategyResolver,
+        private readonly RollService $rollService,
     ) {}
 
     /**
-     * Stub roll phase handler: record a fixed sheep/pig roll and end the current turn.
+     * Execute the dice roll and advance the game to the next turn.
      *
      * @param  array<string, mixed>  $payload
      */
     public function handle(Game $game, GamePlayer $player, array $payload = []): void
     {
-        $state = $game->state ?? [];
-        $state['last_roll'] = [
-            'green' => 'sheep',
-            'red' => 'pig',
-            'seat' => $player->seat,
-            'turn' => $game->turn_count,
-        ];
-
-        $game->update([
-            'state' => $state,
-        ]);
+        $this->rollService->roll($game, $player);
 
         // NOTE: Once win-condition checks are introduced, resolve victory before calling endTurn().
         $strategy = $this->strategyResolver->resolve($game->mode);
