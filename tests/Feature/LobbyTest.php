@@ -336,4 +336,46 @@ class LobbyTest extends TestCase
         $this->assertFalse(GameStatus::Finished->isActive());
         $this->assertFalse(GameStatus::Abandoned->isActive());
     }
+
+    public function test_authenticated_pages_render_simplified_header_without_sidebar_or_starter_links(): void
+    {
+        $user = User::factory()->create();
+        $game = Game::factory()->create([
+            'code' => 'HDR123',
+            'status' => GameStatus::InProgress,
+        ]);
+        GamePlayer::factory()->create([
+            'game_id' => $game->id,
+            'user_id' => $user->id,
+        ]);
+
+        $pages = [
+            route('lobby'),
+            route('games.show', $game),
+            route('profile.edit'),
+        ];
+
+        foreach ($pages as $url) {
+            $this->actingAs($user)
+                ->get($url)
+                ->assertOk()
+                ->assertSee('Flock &amp; Roll', false)
+                ->assertSee('href="'.route('lobby').'"', false)
+                ->assertSee('data-test="user-menu-button"', false)
+                ->assertSee('href="'.route('profile.edit').'"', false)
+                ->assertSee('data-test="settings-menu-item"', false)
+                ->assertSee('action="'.route('logout').'"', false)
+                ->assertSee('data-test="logout-button"', false)
+                ->assertSee('Ustawienia')
+                ->assertSee('Wyloguj się')
+                ->assertSee($user->name)
+                ->assertSee($user->email)
+                ->assertDontSee('data-flux-sidebar-cloak', false)
+                ->assertDontSee('data-flux-sidebar-toggle', false)
+                ->assertDontSee('https://github.com/laravel/livewire-starter-kit', false)
+                ->assertDontSee('https://laravel.com/docs/starter-kits#livewire', false)
+                ->assertDontSee('Repository')
+                ->assertDontSee('Documentation');
+        }
+    }
 }
