@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Game;
 
+use App\Domain\Game\Actions\AdvancePhaseAction;
 use App\Domain\Game\Contracts\DiceRoller;
 use App\Domain\Game\DTO\GameState;
 use App\Domain\Game\Enums\Animal;
@@ -76,8 +77,48 @@ class TurnLoopTest extends TestCase
         ], $state->lastRoll());
         $this->assertSame(2, $state->herdCount(1, Animal::Rabbit));
         $this->assertSame(58, $state->bankCount(Animal::Rabbit));
-        $this->assertCount(1, $state->log());
-        $this->assertSame(['rabbit' => 1], $state->log()[0]['gains']);
+        $this->assertCount(2, $state->log());
+        $this->assertSame('trade_skip', $state->log()[0]['type']);
+        $this->assertSame('roll', $state->log()[1]['type']);
+        $this->assertSame(['rabbit' => 1], $state->log()[1]['gains']);
+    }
+
+    public function test_advance_phase_executes_valid_trade_payload_and_advances_to_roll(): void
+    {
+        $state = GameState::initial([1]);
+        $state->transferFromBank(1, Animal::Rabbit, 5);
+
+        $user = User::factory()->create();
+        $game = Game::factory()->create([
+            'mode' => GameMode::Single,
+            'status' => GameStatus::InProgress,
+            'phase' => TurnPhase::Trade,
+            'turn_count' => 1,
+            'current_seat' => 1,
+            'state' => $state->toArray(),
+        ]);
+        GamePlayer::factory()->create([
+            'game_id' => $game->id,
+            'user_id' => $user->id,
+            'seat' => 1,
+            'result' => null,
+        ]);
+
+        app(AdvancePhaseAction::class)->execute($game, $user, [
+            'give' => ['rabbit' => 6],
+            'receive' => ['sheep' => 1],
+        ]);
+
+        $game->refresh();
+        $updatedState = GameState::fromArray($game->state ?? []);
+
+        $this->assertSame(TurnPhase::Roll, $game->phase);
+        $this->assertSame(0, $updatedState->herdCount(1, Animal::Rabbit));
+        $this->assertSame(1, $updatedState->herdCount(1, Animal::Sheep));
+        $this->assertSame(60, $updatedState->bankCount(Animal::Rabbit));
+        $this->assertSame(23, $updatedState->bankCount(Animal::Sheep));
+        $this->assertCount(1, $updatedState->log());
+        $this->assertSame('trade', $updatedState->log()[0]['type']);
     }
 
     public function test_non_participant_is_forbidden_from_advancing_phase(): void
