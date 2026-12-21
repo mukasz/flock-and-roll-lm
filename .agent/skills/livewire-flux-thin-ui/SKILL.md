@@ -11,9 +11,10 @@ source_pr: "#4, #11, #12, #13, #14"
 - Dodawanie modali, przycisków akcji, formularzy i komunikatów flash z Flux UI w lobby (`/lobby`) lub na planszy gry (`/games/{code}`).
 
 ## Wzorzec (Zalecane)
-1. **Odczyt w SFC, mutacje przez klasyczny `POST` (PRG):**
+1. **Odczyt i interaktywne akcje w SFC (lub klasyczny `POST` PRG):**
    - Komponenty Livewire SFC służą do odczytu stanu, filtrowania i nawigacji.
-   - Mutacje stanu partii (tworzenie gry, opuszczenie, akcja tury) wysyłaj zwykłym `<form method="POST" action="{{ route(...) }}">` z `@csrf` do `GameController`, który zwraca `redirect()` z komunikatem flash (`status` lub `error`).
+   - Dla prostych formularzy (np. tworzenie gry w lobby) możesz używać klasycznego `<form method="POST" action="{{ route(...) }}">` z `@csrf` do `GameController` (`redirect()` z flash `status`/`error`).
+   - Na planszy rozgrywki (`/games/{code}`), gdzie ważny jest brak pełnych przeładowań strony, dopuszczalne są akcje Livewire SFC (`wire:click` / `wire:submit` z `wire:loading.attr="disabled"` i `wire:key`), pod warunkiem że pozostają cienką warstwą UI: autoryzują użytkownika i delegują mutację bezpośrednio do transakcyjnych akcji w `app/Domain/Game/Actions/` (z `DB::transaction()` + `lockForUpdate()`).
 2. **Autoryzacja w `mount()`:**
    - W `resources/views/pages/games/⚡show.blade.php` sprawdzaj przynależność użytkownika do `game_players` i wywołuj `abort_unless($player instanceof GamePlayer, 403)`.
 3. **Helpery widoku delegujące do enumów:**

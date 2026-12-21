@@ -285,6 +285,45 @@ class TradeServiceTest extends TestCase
         $this->assertStringContainsString('1× Owca', $log[1]['summary']);
     }
 
+    public function test_available_quick_trades_returns_empty_for_initial_herd(): void
+    {
+        $state = GameState::initial([1]);
+
+        $this->assertSame([], $this->service->availableQuickTrades($state, 1));
+    }
+
+    public function test_available_quick_trades_returns_only_affordable_and_in_stock_offers(): void
+    {
+        $state = GameState::initial([1]);
+        $state->transferFromBank(1, Animal::Rabbit, 5); // total: 6 rabbits
+        $state->transferFromBank(1, Animal::Sheep, 2);  // total: 2 sheep
+
+        $ids = array_column($this->service->availableQuickTrades($state, 1), 'id');
+        $this->assertSame([
+            '6_rabbit_to_1_sheep',
+            '6_rabbit_to_1_small_dog',
+            '2_sheep_to_1_pig',
+        ], $ids);
+
+        // Exhaust all small dogs in bank -> small dog offer disappears
+        $state->transferFromBank(1, Animal::SmallDog, Animal::SmallDog->bankLimit());
+        $idsWithoutSmallDog = array_column($this->service->availableQuickTrades($state, 1), 'id');
+        $this->assertSame([
+            '6_rabbit_to_1_sheep',
+            '2_sheep_to_1_pig',
+        ], $idsWithoutSmallDog);
+
+        // Exhaust all remaining sheep in bank -> rabbit->sheep offer disappears
+        $state->transferFromBank(1, Animal::Sheep, $state->bankCount(Animal::Sheep));
+        $idsWithoutSheepInBank = array_column($this->service->availableQuickTrades($state, 1), 'id');
+        $this->assertSame([
+            '2_sheep_to_1_pig',
+        ], $idsWithoutSheepInBank);
+
+        // Unknown seat returns empty list
+        $this->assertSame([], $this->service->availableQuickTrades($state, 99));
+    }
+
     /**
      * Create an in-progress (or custom) game with a single player and exact herd counts.
      *

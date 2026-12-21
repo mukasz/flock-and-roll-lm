@@ -41,4 +41,34 @@ class AnimalTest extends TestCase
         $this->assertSame('Mały pies', Animal::SmallDog->label());
         $this->assertSame('Duży pies', Animal::BigDog->label());
     }
+
+    public function test_farm_animals_and_guard_dogs_partition_all_species(): void
+    {
+        $farmAnimals = Animal::farmAnimals();
+        $guardDogs = Animal::guardDogs();
+
+        $this->assertSame([
+            Animal::Rabbit,
+            Animal::Sheep,
+            Animal::Pig,
+            Animal::Cow,
+            Animal::Horse,
+        ], $farmAnimals);
+
+        $this->assertSame([
+            Animal::SmallDog,
+            Animal::BigDog,
+        ], $guardDogs);
+
+        $all = array_merge($farmAnimals, $guardDogs);
+        $this->assertCount(count(Animal::cases()), $all);
+
+        foreach ($farmAnimals as $animal) {
+            $this->assertFalse($animal->isGuardDog());
+        }
+
+        foreach ($guardDogs as $dog) {
+            $this->assertTrue($dog->isGuardDog());
+        }
+    }
 }

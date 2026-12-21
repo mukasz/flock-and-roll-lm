@@ -159,7 +159,7 @@ class AbandonGameTest extends TestCase
             ->assertOk()
             ->assertSee('open-abandon-game-modal')
             ->assertSee('confirm-abandon-game-button')
-            ->assertSee(route('games.abandon', $game));
+            ->assertSee('wire:click="abandon"', escape: false);
     }
 
     public function test_finished_or_abandoned_game_board_hides_abandon_button(): void
