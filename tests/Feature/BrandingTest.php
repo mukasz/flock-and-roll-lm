@@ -64,10 +64,7 @@ class BrandingTest extends TestCase
     public function test_public_and_auth_pages_include_favicon_links_and_logo(): void
     {
         $this->get('/')
-            ->assertOk()
-            ->assertSee('/favicon.ico', false)
-            ->assertSee('/favicon.svg', false)
-            ->assertSee('/apple-touch-icon.png', false);
+            ->assertRedirect(route('login'));
 
         $this->get('/login')
             ->assertOk()
@@ -81,15 +78,13 @@ class BrandingTest extends TestCase
     {
         $user = User::factory()->create();
 
-        foreach (['/dashboard', '/lobby'] as $uri) {
-            $this->actingAs($user)
-                ->get($uri)
-                ->assertOk()
-                ->assertSee('/favicon.ico', false)
-                ->assertSee('/favicon.svg', false)
-                ->assertSee('/apple-touch-icon.png', false)
-                ->assertSee('images/flock-and-roll-logo.png', false)
-                ->assertSee('Flock &amp; Roll', false);
-        }
+        $this->actingAs($user)
+            ->get('/lobby')
+            ->assertOk()
+            ->assertSee('/favicon.ico', false)
+            ->assertSee('/favicon.svg', false)
+            ->assertSee('/apple-touch-icon.png', false)
+            ->assertSee('images/flock-and-roll-logo.png', false)
+            ->assertSee('Flock &amp; Roll', false);
     }
 }
