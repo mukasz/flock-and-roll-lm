@@ -22,7 +22,7 @@ class TradeService
      */
     public const QUICK_TRADES = [
         ['id' => '6_rabbit_to_1_sheep', 'give' => Animal::Rabbit, 'give_count' => 6, 'receive' => Animal::Sheep, 'receive_count' => 1],
-        ['id' => '1_sheep_to_1_small_dog', 'give' => Animal::Sheep, 'give_count' => 1, 'receive' => Animal::SmallDog, 'receive_count' => 1],
+        ['id' => '6_rabbit_to_1_small_dog', 'give' => Animal::Rabbit, 'give_count' => 6, 'receive' => Animal::SmallDog, 'receive_count' => 1],
         ['id' => '2_sheep_to_1_pig', 'give' => Animal::Sheep, 'give_count' => 2, 'receive' => Animal::Pig, 'receive_count' => 1],
         ['id' => '3_pig_to_1_cow', 'give' => Animal::Pig, 'give_count' => 3, 'receive' => Animal::Cow, 'receive_count' => 1],
         ['id' => '1_cow_to_1_big_dog', 'give' => Animal::Cow, 'give_count' => 1, 'receive' => Animal::BigDog, 'receive_count' => 1],

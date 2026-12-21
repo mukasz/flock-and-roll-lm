@@ -64,7 +64,7 @@ class GameBoardTest extends TestCase
             ->assertOk()
             ->assertSee('quick-trades-list')
             ->assertSee('quick-trade-6_rabbit_to_1_sheep')
-            ->assertDontSee('quick-trade-1_sheep_to_1_small_dog')
+            ->assertSee('quick-trade-6_rabbit_to_1_small_dog')
             ->assertDontSee('quick-trade-2_sheep_to_1_pig')
             ->assertDontSee('quick-trade-3_pig_to_1_cow')
             ->assertDontSee('quick-trade-1_cow_to_1_big_dog')

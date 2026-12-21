@@ -301,7 +301,7 @@ class TradeServiceTest extends TestCase
         $ids = array_column($this->service->availableQuickTrades($state, 1), 'id');
         $this->assertSame([
             '6_rabbit_to_1_sheep',
-            '1_sheep_to_1_small_dog',
+            '6_rabbit_to_1_small_dog',
             '2_sheep_to_1_pig',
         ], $ids);
 
