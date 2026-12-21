@@ -232,6 +232,14 @@ class GameStateTest extends TestCase
         }
     }
 
+    public function test_has_winning_herd_rejects_unknown_seat(): void
+    {
+        $state = GameState::initial([1]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $state->hasWinningHerd(99);
+    }
+
     /**
      * @param  list<int>  $seats
      */

@@ -31,9 +31,9 @@ class TradeService
      * @throws InvalidTradeException
      * @throws InsufficientAnimalsException
      */
-    public function trade(Game $game, GamePlayer $player, array $give, array $receive): array
+    public function trade(Game $game, GamePlayer $player, array $give, array $receive, bool $advancePhase = true): array
     {
-        return DB::transaction(function () use ($game, $player, $give, $receive): array {
+        return DB::transaction(function () use ($game, $player, $give, $receive, $advancePhase): array {
             $lockedGame = $this->lockGame($game->id);
             $lockedPlayer = $this->findPlayer($lockedGame, $player->id);
 
@@ -67,10 +67,15 @@ class TradeService
                 'summary' => $summary,
             ]);
 
-            $lockedGame->update([
-                'phase' => TurnPhase::Roll,
+            $attributes = [
                 'state' => $state->toArray(),
-            ]);
+            ];
+
+            if ($advancePhase) {
+                $attributes['phase'] = TurnPhase::Roll;
+            }
+
+            $lockedGame->update($attributes);
 
             return [
                 'skipped' => false,

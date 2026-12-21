@@ -2,6 +2,7 @@
 
 namespace App\Domain\Game\Phases;
 
+use App\Domain\Game\Enums\TurnPhase;
 use App\Domain\Game\Exceptions\InvalidTradeException;
 use App\Domain\Game\Services\TradeService;
 use App\Domain\Game\Strategies\GameModeStrategyResolver;
@@ -38,13 +39,16 @@ class TradePhaseHandler implements GamePhaseHandler
             throw InvalidTradeException::invalidPayload();
         }
 
-        $previousPhase = $game->phase;
-        $this->tradeService->trade($game, $player, $give, $receive);
+        $this->tradeService->trade($game, $player, $give, $receive, advancePhase: false);
 
         $game->refresh();
 
         if ($this->strategyResolver->resolve($game->mode)->resolveVictory($game, $player)) {
-            $game->update(['phase' => $previousPhase]);
+            return;
         }
+
+        $game->update([
+            'phase' => TurnPhase::Roll,
+        ]);
     }
 }
