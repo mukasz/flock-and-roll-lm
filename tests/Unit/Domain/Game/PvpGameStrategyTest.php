@@ -297,4 +297,137 @@ class PvpGameStrategyTest extends TestCase
 
         (new PvpGameStrategy)->endTurn($game, $player);
     }
+
+    public function test_pvp_strategy_abandon_in_progress_three_player_game_returns_animals_to_bank_and_keeps_game_running(): void
+    {
+        $state = GameState::initial([1, 2, 3]);
+        $state->transferFromBank(2, Animal::Horse, 1);
+        $state->transferFromBank(2, Animal::SmallDog, 2);
+        $state->transferFromBank(2, Animal::BigDog, 1);
+        $state->transferFromBank(2, Animal::Sheep, 3);
+
+        $game = Game::factory()->create([
+            'mode' => GameMode::Pvp,
+            'status' => GameStatus::InProgress,
+            'phase' => TurnPhase::Roll,
+            'turn_count' => 3,
+            'current_seat' => 1,
+            'state' => $state->toArray(),
+        ]);
+
+        $player1 = GamePlayer::factory()->create(['game_id' => $game->id, 'seat' => 1, 'result' => null]);
+        $player2 = GamePlayer::factory()->create(['game_id' => $game->id, 'seat' => 2, 'result' => null]);
+        $player3 = GamePlayer::factory()->create(['game_id' => $game->id, 'seat' => 3, 'result' => null]);
+
+        (new PvpGameStrategy)->abandon($game, $player2);
+
+        $freshGame = $game->fresh();
+        $freshState = GameState::fromArray($freshGame->state ?? []);
+        $log = $freshState->log();
+
+        $this->assertSame(GameStatus::InProgress, $freshGame->status);
+        $this->assertSame(1, $freshGame->current_seat);
+        $this->assertSame(3, $freshGame->turn_count);
+        $this->assertSame(TurnPhase::Roll, $freshGame->phase);
+        $this->assertSame(GameResult::Loss, $player2->fresh()->result);
+        $this->assertNull($player1->fresh()->result);
+        $this->assertNull($player3->fresh()->result);
+        $this->assertFalse($freshState->hasSeat(2));
+        $this->assertSame(Animal::Horse->bankLimit(), $freshState->bankCount(Animal::Horse));
+        $this->assertSame(Animal::SmallDog->bankLimit(), $freshState->bankCount(Animal::SmallDog));
+        $this->assertSame(Animal::BigDog->bankLimit(), $freshState->bankCount(Animal::BigDog));
+        $this->assertSame(Animal::Sheep->bankLimit(), $freshState->bankCount(Animal::Sheep));
+        $this->assertSame(Animal::Rabbit->bankLimit() - 2, $freshState->bankCount(Animal::Rabbit));
+        $this->assertCount(1, $log);
+        $this->assertSame('abandon', $log[0]['type']);
+        $this->assertSame(2, $log[0]['seat']);
+    }
+
+    public function test_pvp_strategy_abandon_in_progress_advances_turn_when_current_player_leaves(): void
+    {
+        $game = Game::factory()->create([
+            'mode' => GameMode::Pvp,
+            'status' => GameStatus::InProgress,
+            'phase' => TurnPhase::Roll,
+            'turn_count' => 2,
+            'current_seat' => 2,
+            'state' => GameState::initial([1, 2, 3, 4])->toArray(),
+        ]);
+
+        GamePlayer::factory()->create(['game_id' => $game->id, 'seat' => 1, 'result' => null]);
+        $player2 = GamePlayer::factory()->create(['game_id' => $game->id, 'seat' => 2, 'result' => null]);
+        GamePlayer::factory()->create(['game_id' => $game->id, 'seat' => 3, 'result' => null]);
+        GamePlayer::factory()->create(['game_id' => $game->id, 'seat' => 4, 'result' => null]);
+
+        (new PvpGameStrategy)->abandon($game, $player2);
+
+        $freshGame = $game->fresh();
+
+        $this->assertSame(GameStatus::InProgress, $freshGame->status);
+        $this->assertSame(3, $freshGame->current_seat);
+        $this->assertSame(TurnPhase::Trade, $freshGame->phase);
+        $this->assertSame(2, $freshGame->turn_count);
+    }
+
+    public function test_pvp_strategy_abandon_in_progress_wraps_turn_and_increments_turn_count_when_last_seat_leaves(): void
+    {
+        $game = Game::factory()->create([
+            'mode' => GameMode::Pvp,
+            'status' => GameStatus::InProgress,
+            'phase' => TurnPhase::Roll,
+            'turn_count' => 2,
+            'current_seat' => 3,
+            'state' => GameState::initial([1, 2, 3])->toArray(),
+        ]);
+
+        GamePlayer::factory()->create(['game_id' => $game->id, 'seat' => 1, 'result' => null]);
+        GamePlayer::factory()->create(['game_id' => $game->id, 'seat' => 2, 'result' => null]);
+        $player3 = GamePlayer::factory()->create(['game_id' => $game->id, 'seat' => 3, 'result' => null]);
+
+        (new PvpGameStrategy)->abandon($game, $player3);
+
+        $freshGame = $game->fresh();
+
+        $this->assertSame(GameStatus::InProgress, $freshGame->status);
+        $this->assertSame(1, $freshGame->current_seat);
+        $this->assertSame(TurnPhase::Trade, $freshGame->phase);
+        $this->assertSame(3, $freshGame->turn_count);
+    }
+
+    public function test_pvp_strategy_abandon_in_progress_finishes_game_with_win_when_one_active_player_remains(): void
+    {
+        $state = GameState::initial([1, 2]);
+        $state->transferFromBank(2, Animal::Horse, 1);
+        $state->transferFromBank(2, Animal::BigDog, 1);
+
+        $game = Game::factory()->create([
+            'mode' => GameMode::Pvp,
+            'status' => GameStatus::InProgress,
+            'phase' => TurnPhase::Trade,
+            'turn_count' => 4,
+            'current_seat' => 2,
+            'state' => $state->toArray(),
+        ]);
+
+        $player1 = GamePlayer::factory()->create(['game_id' => $game->id, 'seat' => 1, 'result' => null]);
+        $player2 = GamePlayer::factory()->create(['game_id' => $game->id, 'seat' => 2, 'result' => null]);
+
+        (new PvpGameStrategy)->abandon($game, $player2);
+
+        $freshGame = $game->fresh();
+        $freshState = GameState::fromArray($freshGame->state ?? []);
+        $log = $freshState->log();
+
+        $this->assertSame(GameStatus::Finished, $freshGame->status);
+        $this->assertSame(GameResult::Loss, $player2->fresh()->result);
+        $this->assertSame(GameResult::Win, $player1->fresh()->result);
+        $this->assertFalse($freshState->hasSeat(2));
+        $this->assertSame(Animal::Horse->bankLimit(), $freshState->bankCount(Animal::Horse));
+        $this->assertSame(Animal::BigDog->bankLimit(), $freshState->bankCount(Animal::BigDog));
+        $this->assertCount(2, $log);
+        $this->assertSame('abandon', $log[0]['type']);
+        $this->assertSame(2, $log[0]['seat']);
+        $this->assertSame('win', $log[1]['type']);
+        $this->assertSame(1, $log[1]['seat']);
+    }
 }

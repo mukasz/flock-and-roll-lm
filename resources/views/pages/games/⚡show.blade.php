@@ -48,11 +48,24 @@ new #[Title('Plansza gry')] class extends Component {
     }
 
     /**
-     * Determine whether the game can currently be abandoned.
+     * Determine whether the game can currently be abandoned by the authenticated participant.
      */
     public function canAbandon(): bool
     {
-        return $this->game->status->isActive();
+        return $this->game->status->isActive()
+            && $this->currentPlayer->result === null;
+    }
+
+    /**
+     * Get the confirmation message displayed in the abandon game modal.
+     */
+    public function abandonModalMessage(): string
+    {
+        if ($this->game->mode === GameMode::Pvp && $this->game->status === GameStatus::InProgress) {
+            return 'Czy na pewno chcesz opuścić tę partię? Wszystkie Twoje zwierzęta wrócą do banku, a pozostali gracze będą kontynuować rozgrywkę.';
+        }
+
+        return 'Czy na pewno chcesz opuścić tę partię? Gra zostanie zakończona jako porzucona, a Twój wynik zostanie zapisany jako przegrana.';
     }
 
     /**
@@ -1585,7 +1598,7 @@ new #[Title('Plansza gry')] class extends Component {
                 <div>
                     <flux:heading size="lg">Opuść grę</flux:heading>
                     <flux:subheading>
-                        Czy na pewno chcesz opuścić tę partię? Gra zostanie zakończona jako porzucona, a Twój wynik zostanie zapisany jako przegrana.
+                        {{ $this->abandonModalMessage() }}
                     </flux:subheading>
                 </div>
 
