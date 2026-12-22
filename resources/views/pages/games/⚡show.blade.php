@@ -217,13 +217,32 @@ new #[Title('Plansza gry')] class extends Component {
     }
 
     /**
-     * Determine whether the current player has won this single-player game.
+     * Determine whether this game has finished in a supported mode (Single or PvP).
      */
-    public function hasWonSinglePlayer(): bool
+    public function hasGameFinished(): bool
     {
-        return $this->game->mode === GameMode::Single
-            && $this->game->status === GameStatus::Finished
-            && $this->currentPlayer->result === GameResult::Win;
+        return in_array($this->game->mode, [GameMode::Single, GameMode::Pvp], true)
+            && $this->game->status === GameStatus::Finished;
+    }
+
+    /**
+     * Determine whether the authenticated player won this game.
+     */
+    public function hasCurrentPlayerWon(): bool
+    {
+        return $this->currentPlayer->result === GameResult::Win;
+    }
+
+    /**
+     * Resolve the winning player record for a finished game, if available.
+     *
+     * @param  Collection<int, GamePlayer>  $players
+     */
+    public function winnerPlayer(Collection $players): ?GamePlayer
+    {
+        return $players->first(
+            fn (GamePlayer $player): bool => $player->result === GameResult::Win
+        );
     }
 
     /**
@@ -599,6 +618,10 @@ new #[Title('Plansza gry')] class extends Component {
     $herdLimits = $isWaiting ? [] : $this->herdCountsMap();
     $bankLimits = $isWaiting ? [] : $this->bankCountsMap();
     $tradeBuilderKey = 'trade-builder-'.$game->turn_count.'-'.$game->current_seat.'-'.md5((string) json_encode([$herdLimits, $bankLimits]));
+    $showEndGameModal = $this->hasGameFinished();
+    $hasWon = $showEndGameModal && $this->hasCurrentPlayerWon();
+    $winnerPlayer = $showEndGameModal && ! $hasWon && $isPvpBoard ? $this->winnerPlayer($tablePlayers) : null;
+    $winnerName = $winnerPlayer ? $this->playerDisplayName($winnerPlayer) : null;
 @endphp
 
 <section
@@ -1488,9 +1511,10 @@ new #[Title('Plansza gry')] class extends Component {
     @endif
     @endif
 
-    {{-- Victory modal (single instance) --}}
-    @if ($this->hasWonSinglePlayer())
+    {{-- End-game modal (single instance) --}}
+    @if ($showEndGameModal)
         <div
+            wire:key="end-game-modal-{{ $game->id }}"
             x-data="{ showVictoryModal: true }"
             x-show="showVictoryModal"
             x-cloak
@@ -1502,15 +1526,29 @@ new #[Title('Plansza gry')] class extends Component {
             data-test="victory-modal"
         >
             <div
-                class="w-full max-w-md space-y-6 rounded-2xl border border-emerald-200 bg-white p-6 shadow-xl dark:border-emerald-800 dark:bg-zinc-900"
+                @class([
+                    'w-full max-w-md space-y-6 rounded-2xl border bg-white p-6 shadow-xl dark:bg-zinc-900',
+                    'border-emerald-200 dark:border-emerald-800' => $hasWon,
+                    'border-zinc-200 dark:border-zinc-700' => ! $hasWon,
+                ])
                 x-on:click.outside="showVictoryModal = false"
             >
                 <div class="space-y-2">
-                    <flux:badge color="emerald" size="sm">Zwycięstwo</flux:badge>
-                    <flux:heading id="victory-modal-title" size="xl">Gratulacje! Wygrałeś!</flux:heading>
-                    <flux:subheading>
-                        Skompletowałeś całe stado wszystkich 5 gatunków hodowlanych: królika, owcę, świnię, krowę i konia.
-                    </flux:subheading>
+                    @if ($hasWon)
+                        <flux:badge color="emerald" size="sm">Zwycięstwo</flux:badge>
+                        <flux:heading id="victory-modal-title" size="xl">Gratulacje! Wygrałeś!</flux:heading>
+                        <flux:subheading>
+                            Skompletowałeś całe stado wszystkich 5 gatunków hodowlanych: królika, owcę, świnię, krowę i konia.
+                        </flux:subheading>
+                    @else
+                        <flux:badge color="zinc" size="sm">Koniec gry</flux:badge>
+                        <flux:heading id="victory-modal-title" size="xl">
+                            {{ $winnerName ? "Wygrał gracz: {$winnerName}" : 'Koniec gry' }}
+                        </flux:heading>
+                        <flux:subheading>
+                            Partia została zakończona — zwycięzca skompletował wszystkie 5 gatunków hodowlanych.
+                        </flux:subheading>
+                    @endif
                 </div>
 
                 <div class="rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-700 dark:bg-zinc-800/70">
