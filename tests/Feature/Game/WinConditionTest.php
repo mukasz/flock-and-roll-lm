@@ -14,6 +14,7 @@ use App\Models\Game;
 use App\Models\GamePlayer;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class WinConditionTest extends TestCase
@@ -281,5 +282,171 @@ class WinConditionTest extends TestCase
             ->get(route('games.show', $game))
             ->assertOk()
             ->assertDontSee('victory-modal');
+    }
+
+    public function test_pvp_finished_game_renders_victory_modal_for_winner_and_loss_modal_for_other_players(): void
+    {
+        $state = GameState::initial([1, 2, 3]);
+        $state->transferFromBank(1, Animal::Sheep, 1);
+        $state->transferFromBank(1, Animal::Pig, 1);
+        $state->transferFromBank(1, Animal::Cow, 1);
+        $state->transferFromBank(1, Animal::Horse, 1);
+
+        $users = User::factory()->count(3)->create()->values()->all();
+        $game = Game::factory()->create([
+            'mode' => GameMode::Pvp,
+            'status' => GameStatus::Finished,
+            'phase' => TurnPhase::Trade,
+            'turn_count' => 7,
+            'current_seat' => 1,
+            'state' => $state->toArray(),
+        ]);
+
+        foreach ($users as $index => $user) {
+            GamePlayer::factory()->create([
+                'game_id' => $game->id,
+                'user_id' => $user->id,
+                'seat' => $index + 1,
+                'is_ai' => false,
+                'result' => $index === 0 ? GameResult::Win : GameResult::Loss,
+            ]);
+        }
+
+        // Winner sees victory modal exactly once
+        $winnerHtml = $this->actingAs($users[0])
+            ->get(route('games.show', $game))
+            ->assertOk()
+            ->assertSee('data-test="victory-modal"', false)
+            ->assertSee('Zwycięstwo')
+            ->assertSee('Gratulacje! Wygrałeś!')
+            ->assertSee('7')
+            ->assertSee('data-test="close-victory-modal"', false)
+            ->assertSee('data-test="victory-lobby-link"', false)
+            ->assertDontSee('trade-form')
+            ->assertDontSee('roll-dice-button')
+            ->assertDontSee('open-abandon-game-modal')
+            ->assertDontSee('wire:poll.2s.visible', false)
+            ->getContent();
+
+        $this->assertIsString($winnerHtml);
+        $this->assertSame(1, substr_count($winnerHtml, 'data-test="victory-modal"'));
+        $this->assertStringContainsString('href="'.route('lobby').'"', $winnerHtml);
+
+        // Both losing players see end-game modal with winner name exactly once
+        foreach ([$users[1], $users[2]] as $loser) {
+            $loserHtml = $this->actingAs($loser)
+                ->get(route('games.show', $game))
+                ->assertOk()
+                ->assertSee('data-test="victory-modal"', false)
+                ->assertSee('Koniec gry')
+                ->assertSee('Wygrał gracz: '.$users[0]->name)
+                ->assertSee('7')
+                ->assertSee('data-test="close-victory-modal"', false)
+                ->assertSee('data-test="victory-lobby-link"', false)
+                ->assertDontSee('Gratulacje! Wygrałeś!')
+                ->assertDontSee('trade-form')
+                ->assertDontSee('roll-dice-button')
+                ->assertDontSee('open-abandon-game-modal')
+                ->assertDontSee('wire:poll.2s.visible', false)
+                ->getContent();
+
+            $this->assertIsString($loserHtml);
+            $this->assertSame(1, substr_count($loserHtml, 'data-test="victory-modal"'));
+            $this->assertStringContainsString('href="'.route('lobby').'"', $loserHtml);
+        }
+    }
+
+    public function test_pvp_modal_is_not_rendered_for_inactive_or_non_finished_statuses(): void
+    {
+        $users = User::factory()->count(2)->create()->values()->all();
+        $game = Game::factory()->create([
+            'mode' => GameMode::Pvp,
+            'status' => GameStatus::Waiting,
+            'phase' => TurnPhase::Trade,
+            'turn_count' => 1,
+            'current_seat' => 1,
+            'state' => GameState::initial([1, 2])->toArray(),
+        ]);
+
+        $players = [];
+        foreach ($users as $index => $user) {
+            $players[] = GamePlayer::factory()->create([
+                'game_id' => $game->id,
+                'user_id' => $user->id,
+                'seat' => $index + 1,
+                'is_ai' => false,
+                'result' => null,
+            ]);
+        }
+
+        // Waiting
+        $this->actingAs($users[0])
+            ->get(route('games.show', $game))
+            ->assertOk()
+            ->assertDontSee('data-test="victory-modal"', false);
+
+        // InProgress
+        $game->update(['status' => GameStatus::InProgress]);
+        $this->actingAs($users[1])
+            ->get(route('games.show', $game))
+            ->assertOk()
+            ->assertDontSee('data-test="victory-modal"', false);
+
+        // Abandoned (with Loss result for abandoning player)
+        $game->update(['status' => GameStatus::Abandoned]);
+        $players[0]->update(['result' => GameResult::Loss]);
+
+        $this->actingAs($users[0])
+            ->get(route('games.show', $game))
+            ->assertOk()
+            ->assertDontSee('data-test="victory-modal"', false);
+
+        $this->actingAs($users[1])
+            ->get(route('games.show', $game))
+            ->assertOk()
+            ->assertDontSee('data-test="victory-modal"', false);
+    }
+
+    public function test_pvp_waiting_player_sees_end_game_modal_after_livewire_poll_when_opponent_wins(): void
+    {
+        $users = User::factory()->count(2)->create()->values()->all();
+        $game = Game::factory()->create([
+            'mode' => GameMode::Pvp,
+            'status' => GameStatus::InProgress,
+            'phase' => TurnPhase::Trade,
+            'turn_count' => 4,
+            'current_seat' => 1,
+            'state' => GameState::initial([1, 2])->toArray(),
+        ]);
+
+        $players = [];
+        foreach ($users as $index => $user) {
+            $players[] = GamePlayer::factory()->create([
+                'game_id' => $game->id,
+                'user_id' => $user->id,
+                'seat' => $index + 1,
+                'is_ai' => false,
+                'result' => null,
+            ]);
+        }
+
+        $component = Livewire::actingAs($users[1])
+            ->test('pages::games.show', ['game' => $game])
+            ->assertSee('wire:poll.2s.visible', false)
+            ->assertDontSee('data-test="victory-modal"', false);
+
+        // Opponent (seat 1) wins the game
+        $game->update(['status' => GameStatus::Finished]);
+        $players[0]->update(['result' => GameResult::Win]);
+        $players[1]->update(['result' => GameResult::Loss]);
+
+        // Next Livewire poll refreshes the component state from the database
+        $component->call('$refresh')
+            ->assertSee('data-test="victory-modal"', false)
+            ->assertSee('Koniec gry')
+            ->assertSee('Wygrał gracz: '.$users[0]->name)
+            ->assertDontSee('wire:poll.2s.visible', false);
+
+        $this->assertSame(1, substr_count($component->html(), 'data-test="victory-modal"'));
     }
 }
