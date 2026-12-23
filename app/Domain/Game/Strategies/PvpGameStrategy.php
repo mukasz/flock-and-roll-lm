@@ -54,7 +54,8 @@ class PvpGameStrategy implements GameModeStrategy
     }
 
     /**
-     * Abandon a PvP room: host closes the waiting room; a non-host leaves and frees their seat.
+     * Abandon a PvP room: host closes the waiting room; a non-host leaves and frees their seat;
+     * leaving an in-progress match returns animals to the bank and advances/finishes the game.
      */
     public function abandon(Game $game, GamePlayer $player): void
     {
@@ -78,6 +79,12 @@ class PvpGameStrategy implements GameModeStrategy
             return;
         }
 
+        if ($game->status === GameStatus::InProgress) {
+            $this->abandonInProgressGame($game, $player, $state);
+
+            return;
+        }
+
         $state->appendLog([
             'turn' => $game->turn_count,
             'seat' => $player->seat,
@@ -93,6 +100,102 @@ class PvpGameStrategy implements GameModeStrategy
         $player->update([
             'result' => GameResult::Loss,
         ]);
+    }
+
+    /**
+     * Handle a player leaving an in-progress PvP game: return their animals to the bank,
+     * mark them as lost, award victory if only one active player remains, or pass the turn.
+     */
+    private function abandonInProgressGame(Game $game, GamePlayer $player, GameState $state): void
+    {
+        $state->removeSeat($player->seat);
+        $state->appendLog([
+            'turn' => $game->turn_count,
+            'seat' => $player->seat,
+            'type' => 'abandon',
+            'summary' => "Tura {$game->turn_count} (Miejsce {$player->seat}): Gracz opuścił grę. Jego zwierzęta wróciły do banku.",
+        ]);
+
+        $player->update([
+            'result' => GameResult::Loss,
+        ]);
+
+        $remainingActive = $game->players()
+            ->whereNull('result')
+            ->orderBy('seat')
+            ->get();
+
+        if ($remainingActive->count() === 1) {
+            /** @var GamePlayer $winner */
+            $winner = $remainingActive->firstOrFail();
+
+            $winner->update([
+                'result' => GameResult::Win,
+            ]);
+
+            $state->appendLog([
+                'turn' => $game->turn_count,
+                'seat' => $winner->seat,
+                'type' => 'win',
+                'summary' => "Tura {$game->turn_count} (Miejsce {$winner->seat}): Zwycięstwo walkowerem! Pozostali gracze opuścili partię.",
+            ]);
+
+            $game->update([
+                'status' => GameStatus::Finished,
+                'state' => $state->toArray(),
+            ]);
+
+            return;
+        }
+
+        if ($remainingActive->isEmpty()) {
+            $game->update([
+                'status' => GameStatus::Abandoned,
+                'state' => $state->toArray(),
+            ]);
+
+            return;
+        }
+
+        $updates = [
+            'state' => $state->toArray(),
+        ];
+
+        if ($game->current_seat === $player->seat) {
+            $activeSeats = array_values(
+                $remainingActive
+                    ->pluck('seat')
+                    ->map(static fn (mixed $seat): int => (int) $seat)
+                    ->all()
+            );
+
+            if ($activeSeats !== []) {
+                $next = $this->nextSeatAfter($player->seat, $activeSeats);
+
+                $updates['current_seat'] = $next['seat'];
+                $updates['phase'] = TurnPhase::Trade;
+                $updates['turn_count'] = $next['wrapped'] ? $game->turn_count + 1 : $game->turn_count;
+            }
+        }
+
+        $game->update($updates);
+    }
+
+    /**
+     * Find the next active seat strictly after the given seat in cyclic order.
+     *
+     * @param  non-empty-list<int>  $activeSeats
+     * @return array{seat: int, wrapped: bool}
+     */
+    private function nextSeatAfter(int $seat, array $activeSeats): array
+    {
+        foreach ($activeSeats as $candidate) {
+            if ($candidate > $seat) {
+                return ['seat' => $candidate, 'wrapped' => false];
+            }
+        }
+
+        return ['seat' => $activeSeats[0], 'wrapped' => true];
     }
 
     /**

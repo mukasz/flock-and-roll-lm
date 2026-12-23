@@ -14,4 +14,12 @@ class CannotAbandonGameException extends DomainException
     {
         return new self("Nie można opuścić gry w statusie '{$status->value}'.");
     }
+
+    /**
+     * Create an exception when a participant attempts to abandon a game they already left.
+     */
+    public static function playerAlreadyAbandoned(): self
+    {
+        return new self('Już opuściłeś tę grę.');
+    }
 }
