@@ -32,7 +32,9 @@ Twoim zadaniem jest implementacja funkcjonalności lub poprawa błędów zgodnie
    - Napisz testy jednostkowe/integracyjne w `tests/` (PHPUnit, metody `test_...()`) pokrywające happy path oraz przypadki brzegowe.
    - Przed każdym commitem i pushem uruchom pełny check CI: `composer ci:check` (uruchamia `pint --parallel --test`, `phpstan analyse` oraz `php artisan test`). Jeśli Pint zgłosi błędy stylu, napraw je komendą `composer lint` przed zacommitowaniem.
    - Upewnij się, że `composer ci:check` (Pint, PHPStan oraz 100% testów) przechodzi na zielono.
-4. **Commit i Pull Request:**
+4. **Aktualizacja planu (jeśli zadanie ma plik w `plans/`):**
+   - Zaktualizuj pole `Status:` w nagłówku pliku planu (np. na `Zaimplementowano` / `W PR #<numer_PR>`) i odhacz zrealizowane pozycje na liście (`- [ ]` → `- [x]`), jeśli takie występują.
+5. **Commit i Pull Request:**
    - Zrób czytelne commity w formacie `[<KOD-ZADANIA>] <treść commita>`.
    - **Przed wykonaniem `git push` oraz utworzeniem Pull Requesta (`gh pr create`) zawsze poproś użytkownika o zgodę.**
    - Po uzyskaniu zgody wypchnij branch (`git push -u origin HEAD`) i utwórz Pull Request komendą `gh pr create` z tytułem zawierającym kod zadania (`[<KOD-ZADANIA>] <Tytuł PR>`) oraz **obowiązkowym, czytelnym opisem wykonanych zmian** w `--body` (sekcje: *Co zostało zmienione*, *Powiązane zadanie Linear*, *Jak przetestowano / wyniki `composer ci:check`*). Nie używaj `--fill`, jeśli historia commitów nie zawiera pełnego podsumowania zmian.
