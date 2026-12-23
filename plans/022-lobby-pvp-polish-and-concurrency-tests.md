@@ -2,7 +2,7 @@
 
 - **Zadanie Linear:** [SUP-34](https://linear.app/superfarmer-lite-lm/issue/SUP-34/m4-06-szlify-w-lobby-oraz-testy-wspolbieznosci-pvp)
 - **Branch:** `sup-34`
-- **Status:** Do implementacji
+- **Status:** Zaimplementowano (PR #32 — APPROVED)
 
 ## Cel i zakres
 
@@ -60,20 +60,20 @@ Poprawienie czytelności pokoi PvP na liście `/lobby` (licznik miejsc przy stol
 ## Plan testów w PHPUnit (Checklist przypadków brzegowych)
 
 ### `tests/Feature/LobbyTest.php`
-- [ ] `test_active_games_show_resume_button_linking_to_game_page()` — `Waiting` pokazuje `'Poczekalnia'`, `InProgress` pokazuje `'Wróć do gry'`, brak `'Podgląd'`, poprawne `href` i `data-test="resume-game-*"`.
-- [ ] `test_archived_games_show_preview_button_linking_to_game_page_when_filter_disabled()` — `Finished` i `Abandoned` pokazują `'Podgląd'`, brak `'Poczekalnia'` i `'Wróć do gry'`.
-- [ ] `test_lobby_displays_pvp_mode_and_player_count_with_contextual_action_labels()` — pokój PvP `Waiting` (2 graczy) pokazuje `PvP (2–5 graczy)`, `2/5 graczy` (`data-test="game-players-count-..."`) i `'Poczekalnia'`; pokój PvP `InProgress` (3 graczy) pokazuje `3/5 graczy` i `'Wróć do gry'`; gra `Single` pokazuje `'—'` w kolumnie graczy i `'Wróć do gry'`; po wyjściu gościa z poczekalni licznik spada (np. z `3/5 graczy` na `2/5 graczy`).
+- [x] `test_active_games_show_resume_button_linking_to_game_page()` — `Waiting` pokazuje `'Poczekalnia'`, `InProgress` pokazuje `'Wróć do gry'`, brak `'Podgląd'`, poprawne `href` i `data-test="resume-game-*"`.
+- [x] `test_archived_games_show_preview_button_linking_to_game_page_when_filter_disabled()` — `Finished` i `Abandoned` pokazują `'Podgląd'`, brak `'Poczekalnia'` i `'Wróć do gry'`.
+- [x] `test_lobby_displays_pvp_mode_and_player_count_with_contextual_action_labels()` — pokój PvP `Waiting` (2 graczy) pokazuje `PvP (2–5 graczy)`, `2/5 graczy` (`data-test="game-players-count-..."`) i `'Poczekalnia'`; pokój PvP `InProgress` (3 graczy) pokazuje `3/5 graczy` i `'Wróć do gry'`; gra `Single` pokazuje `'—'` w kolumnie graczy i `'Wróć do gry'`; po wyjściu gościa z poczekalni licznik spada (np. z `3/5 graczy` na `2/5 graczy`).
 
 ### `tests/Feature/Game/PvpWaitingRoomTest.php`
-- [ ] `test_created_pvp_room_is_visible_in_lobby_as_active_waiting_game()` — sprawdza `'Poczekalnia'`, `'PvP (2–5 graczy)'` i `'1/5 graczy'`.
+- [x] `test_created_pvp_room_is_visible_in_lobby_as_active_waiting_game()` — sprawdza `'Poczekalnia'`, `'PvP (2–5 graczy)'` i `'1/5 graczy'`.
 
 ### `tests/Feature/Game/PvpConcurrencyAndE2eTest.php`
-- [ ] `test_joining_last_seat_blocks_concurrent_sixth_player_and_preserves_invariants()` — pokój z 4 graczami; 5. gracz dołącza poprawnie (zajmuje `seat = 5`), 6. gracz próbujący dołączyć otrzymuje `CannotJoinGameException` (pełny pokój); `game_players` ma dokładnie 5 rekordów (`1..5`), brak nadmiarowego wpisu w `log`, a suma każdego gatunku w banku + u graczy równa się puli całkowitej z `Animal`.
-- [ ] `test_double_start_game_action_with_stale_model_rejects_second_call()` — host pobiera dwie niezależne instancje `$gameFirst` i `$gameSecond` w statusie `Waiting`; pierwsze `StartGameAction::execute($gameFirst, $host)` przełącza na `InProgress` (`turn_count = 1`, `current_seat = 1`, `phase = Trade`); drugie wywołanie z `$gameSecond` rzuca `CannotStartGameException` (`forStatus(GameStatus::InProgress)`), nie duplikuje wpisu `type = 'start'` w `log` i nie resetuje stanu.
-- [ ] `test_player_who_left_in_progress_game_cannot_trade_or_roll()` — w partii PvP 3-osobowej gracz opuszcza grę (`AbandonGameAction`); próba `AdvancePhaseAction` w fazie `Trade` (zarówno `action = 'trade'`, jak i `skip`) oraz po przestawieniu na fazę `Roll` (nawet na stale `$game`) rzuca `CannotAdvancePhaseException` (`playerAlreadyFinished()`), nie zmienia stanu ani `log`.
-- [ ] `test_actions_are_rejected_after_pvp_game_finishes_even_with_stale_game_model()` — po zakończeniu partii (`status = Finished`) próba `trade` i `roll` przez zwycięzcę oraz przegranego (ze stale instancją `$game`) rzuca `CannotAdvancePhaseException` (`forStatus(GameStatus::Finished)`), wyniki graczy (`Win`/`Loss`) i `state` pozostają nienaruszone.
-- [ ] `test_player_cannot_act_out_of_turn_in_pvp_game()` — gracz aktywny z `current_seat !== player->seat` próbujący wykonać `trade` i `roll` otrzymuje `CannotAdvancePhaseException` (`notPlayerTurn()`), stan bez zmian.
-- [ ] `test_full_pvp_end_to_end_scenario()` — pełny przebieg z użyciem deterministycznego `DiceRoller`:
+- [x] `test_joining_last_seat_blocks_concurrent_sixth_player_and_preserves_invariants()` — pokój z 4 graczami; 5. gracz dołącza poprawnie (zajmuje `seat = 5`), 6. gracz próbujący dołączyć otrzymuje `CannotJoinGameException` (pełny pokój); `game_players` ma dokładnie 5 rekordów (`1..5`), brak nadmiarowego wpisu w `log`, a suma każdego gatunku w banku + u graczy równa się puli całkowitej z `Animal`.
+- [x] `test_double_start_game_action_with_stale_model_rejects_second_call()` — host pobiera dwie niezależne instancje `$gameFirst` i `$gameSecond` w statusie `Waiting`; pierwsze `StartGameAction::execute($gameFirst, $host)` przełącza na `InProgress` (`turn_count = 1`, `current_seat = 1`, `phase = Trade`); drugie wywołanie z `$gameSecond` rzuca `CannotStartGameException` (`forStatus(GameStatus::InProgress)`), nie duplikuje wpisu `type = 'start'` w `log` i nie resetuje stanu.
+- [x] `test_player_who_left_in_progress_game_cannot_trade_or_roll()` — w partii PvP 3-osobowej gracz opuszcza grę (`AbandonGameAction`); próba `AdvancePhaseAction` w fazie `Trade` (zarówno `action = 'trade'`, jak i `skip`) oraz po przestawieniu na fazę `Roll` (nawet na stale `$game`) rzuca `CannotAdvancePhaseException` (`playerAlreadyFinished()`), nie zmienia stanu ani `log`.
+- [x] `test_actions_are_rejected_after_pvp_game_finishes_even_with_stale_game_model()` — po zakończeniu partii (`status = Finished`) próba `trade` i `roll` przez zwycięzcę oraz przegranego (ze stale instancją `$game`) rzuca `CannotAdvancePhaseException` (`forStatus(GameStatus::Finished)`), wyniki graczy (`Win`/`Loss`) i `state` pozostają nienaruszone.
+- [x] `test_player_cannot_act_out_of_turn_in_pvp_game()` — gracz aktywny z `current_seat !== player->seat` próbujący wykonać `trade` i `roll` otrzymuje `CannotAdvancePhaseException` (`notPlayerTurn()`), stan bez zmian.
+- [x] `test_full_pvp_end_to_end_scenario()` — pełny przebieg z użyciem deterministycznego `DiceRoller`:
   1. Utworzenie pokoju PvP przez hosta (`seat = 1`).
   2. Dołączenie 3 graczy (`seat = 2, 3, 4` — łącznie 4/5).
   3. Start gry przez hosta (`StartGameAction`) → `InProgress`, `turn_count = 1`, `current_seat = 1`, `phase = Trade`.
