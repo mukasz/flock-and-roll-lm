@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Game\Actions\JoinGameAction;
 use App\Domain\Game\Enums\GameMode;
 use App\Domain\Game\Enums\GameStatus;
 use App\Models\Game;
@@ -25,6 +26,7 @@ new #[Title('Lobby gier')] class extends Component {
         $query = Game::query()
             ->whereHas('players', fn ($q) => $q->where('user_id', $userId))
             ->with(['players' => fn ($q) => $q->where('user_id', $userId)])
+            ->withCount('players')
             ->latest('id');
 
         if ($this->onlyActive) {
@@ -35,6 +37,32 @@ new #[Title('Lobby gier')] class extends Component {
         }
 
         return $query->get();
+    }
+
+    /**
+     * Get the contextual action button label for a game row based on its status.
+     */
+    public function actionLabel(Game $game): string
+    {
+        return match ($game->status) {
+            GameStatus::Waiting => 'Poczekalnia',
+            GameStatus::InProgress => 'Wróć do gry',
+            GameStatus::Finished, GameStatus::Abandoned => 'Podgląd',
+        };
+    }
+
+    /**
+     * Format the players counter label for a game row.
+     */
+    public function playersLabel(Game $game): string
+    {
+        if ($game->mode !== GameMode::Pvp) {
+            return '—';
+        }
+
+        $count = (int) $game->players_count;
+
+        return $count.'/'.JoinGameAction::MAX_PLAYERS.' graczy';
     }
 }; ?>
 
@@ -103,6 +131,7 @@ new #[Title('Lobby gier')] class extends Component {
                     <tr>
                         <th scope="col" class="px-4 py-3 font-medium">Kod gry</th>
                         <th scope="col" class="px-4 py-3 font-medium">Tryb</th>
+                        <th scope="col" class="px-4 py-3 font-medium">Gracze</th>
                         <th scope="col" class="px-4 py-3 font-medium">Status</th>
                         <th scope="col" class="px-4 py-3 font-medium">Wynik gracza</th>
                         <th scope="col" class="px-4 py-3 font-medium">Data utworzenia</th>
@@ -119,6 +148,9 @@ new #[Title('Lobby gier')] class extends Component {
                                 </a>
                             </td>
                             <td class="px-4 py-3">{{ $game->mode->label() }}</td>
+                            <td class="px-4 py-3 text-zinc-600 dark:text-zinc-300" data-test="game-players-count-{{ $game->code }}">
+                                {{ $this->playersLabel($game) }}
+                            </td>
                             <td class="px-4 py-3">
                                 <flux:badge size="sm">{{ $game->status->label() }}</flux:badge>
                             </td>
@@ -134,7 +166,7 @@ new #[Title('Lobby gier')] class extends Component {
                                         size="sm"
                                         data-test="resume-game-{{ $game->code }}"
                                     >
-                                        Wznów grę
+                                        {{ $this->actionLabel($game) }}
                                     </flux:button>
                                 @else
                                     <flux:button
@@ -143,7 +175,7 @@ new #[Title('Lobby gier')] class extends Component {
                                         size="sm"
                                         data-test="view-game-{{ $game->code }}"
                                     >
-                                        Podgląd
+                                        {{ $this->actionLabel($game) }}
                                     </flux:button>
                                 @endif
                             </td>

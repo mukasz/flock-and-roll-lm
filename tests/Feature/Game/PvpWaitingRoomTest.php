@@ -82,8 +82,11 @@ class PvpWaitingRoomTest extends TestCase
             ->assertOk()
             ->assertSee($game->code)
             ->assertSee(GameStatus::Waiting->label())
+            ->assertSee(GameMode::Pvp->label())
+            ->assertSee('data-test="game-players-count-'.$game->code.'"', false)
+            ->assertSee('1/5 graczy')
             ->assertSee('data-test="resume-game-'.$game->code.'"', false)
-            ->assertSee('Wznów grę');
+            ->assertSee('Poczekalnia');
     }
 
     public function test_waiting_room_renders_players_invite_link_copy_button_and_disabled_start_button_for_host(): void

@@ -273,7 +273,8 @@ class LobbyTest extends TestCase
             ->assertSee('data-test="resume-game-PROG22"', false)
             ->assertSee('data-test="game-code-link-WAIT11"', false)
             ->assertSee('data-test="game-code-link-PROG22"', false)
-            ->assertSee('Wznów grę')
+            ->assertSee('Poczekalnia')
+            ->assertSee('Wróć do gry')
             ->assertDontSee('Podgląd');
     }
 
@@ -310,7 +311,58 @@ class LobbyTest extends TestCase
             ->assertSee('data-test="view-game-FIN333"', false)
             ->assertSee('data-test="view-game-ABND44"', false)
             ->assertSee('Podgląd')
-            ->assertDontSee('Wznów grę');
+            ->assertDontSee('Poczekalnia')
+            ->assertDontSee('Wróć do gry');
+    }
+
+    public function test_lobby_displays_pvp_mode_and_player_count_with_contextual_action_labels(): void
+    {
+        $host = User::factory()->create();
+        $guestA = User::factory()->create();
+        $guestB = User::factory()->create();
+
+        $waitingPvp = Game::factory()->create([
+            'code' => 'PVPWT1',
+            'mode' => GameMode::Pvp,
+            'status' => GameStatus::Waiting,
+        ]);
+        GamePlayer::factory()->create(['game_id' => $waitingPvp->id, 'user_id' => $host->id, 'seat' => 1]);
+        GamePlayer::factory()->create(['game_id' => $waitingPvp->id, 'user_id' => $guestA->id, 'seat' => 2]);
+        $leavingGuest = GamePlayer::factory()->create(['game_id' => $waitingPvp->id, 'user_id' => $guestB->id, 'seat' => 3]);
+
+        $inProgressPvp = Game::factory()->create([
+            'code' => 'PVPIP2',
+            'mode' => GameMode::Pvp,
+            'status' => GameStatus::InProgress,
+        ]);
+        GamePlayer::factory()->create(['game_id' => $inProgressPvp->id, 'user_id' => $host->id, 'seat' => 1]);
+        GamePlayer::factory()->create(['game_id' => $inProgressPvp->id, 'user_id' => $guestA->id, 'seat' => 2]);
+
+        $singleGame = Game::factory()->create([
+            'code' => 'SGL003',
+            'mode' => GameMode::Single,
+            'status' => GameStatus::InProgress,
+        ]);
+        GamePlayer::factory()->create(['game_id' => $singleGame->id, 'user_id' => $host->id, 'seat' => 1]);
+
+        $this->actingAs($host);
+
+        Livewire::test('pages::lobby')
+            ->assertSee(GameMode::Pvp->label())
+            ->assertSee('data-test="game-players-count-PVPWT1"', false)
+            ->assertSee('3/5 graczy')
+            ->assertSee('data-test="game-players-count-PVPIP2"', false)
+            ->assertSee('2/5 graczy')
+            ->assertSee('data-test="game-players-count-SGL003"', false)
+            ->assertSee('Poczekalnia')
+            ->assertSee('Wróć do gry');
+
+        $leavingGuest->delete();
+
+        Livewire::test('pages::lobby')
+            ->assertSee('data-test="game-players-count-PVPWT1"', false)
+            ->assertDontSee('3/5 graczy')
+            ->assertSee('2/5 graczy');
     }
 
     public function test_participant_can_view_own_games_and_other_user_receives_forbidden(): void
