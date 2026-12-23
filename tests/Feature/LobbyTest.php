@@ -347,22 +347,35 @@ class LobbyTest extends TestCase
 
         $this->actingAs($host);
 
-        Livewire::test('pages::lobby')
+        $component = Livewire::test('pages::lobby')
             ->assertSee(GameMode::Pvp->label())
-            ->assertSee('data-test="game-players-count-PVPWT1"', false)
-            ->assertSee('3/5 graczy')
-            ->assertSee('data-test="game-players-count-PVPIP2"', false)
-            ->assertSee('2/5 graczy')
-            ->assertSee('data-test="game-players-count-SGL003"', false)
             ->assertSee('Poczekalnia')
             ->assertSee('Wróć do gry');
 
+        $html = $component->html();
+        $this->assertSame('3/5 graczy', $this->extractDataTestText($html, 'game-players-count-PVPWT1'));
+        $this->assertSame('2/5 graczy', $this->extractDataTestText($html, 'game-players-count-PVPIP2'));
+        $this->assertSame('—', $this->extractDataTestText($html, 'game-players-count-SGL003'));
+
         $leavingGuest->delete();
 
-        Livewire::test('pages::lobby')
-            ->assertSee('data-test="game-players-count-PVPWT1"', false)
-            ->assertDontSee('3/5 graczy')
-            ->assertSee('2/5 graczy');
+        $updatedHtml = Livewire::test('pages::lobby')->html();
+        $this->assertSame('2/5 graczy', $this->extractDataTestText($updatedHtml, 'game-players-count-PVPWT1'));
+        $this->assertSame('2/5 graczy', $this->extractDataTestText($updatedHtml, 'game-players-count-PVPIP2'));
+    }
+
+    private function extractDataTestText(string $html, string $dataTest): string
+    {
+        $document = new \DOMDocument;
+        libxml_use_internal_errors(true);
+        $document->loadHTML('<?xml encoding="utf-8" ?>'.$html);
+        libxml_clear_errors();
+        $xpath = new \DOMXPath($document);
+
+        $node = $xpath->query("//*[@data-test='{$dataTest}']")->item(0);
+        $this->assertInstanceOf(\DOMElement::class, $node, "Element [data-test={$dataTest}] not found.");
+
+        return trim($node->textContent);
     }
 
     public function test_participant_can_view_own_games_and_other_user_receives_forbidden(): void

@@ -136,7 +136,7 @@ class PvpConcurrencyAndE2eTest extends TestCase
                 $advanceAction->execute($staleTradeGame, $leavingUser, $payload);
                 $this->fail('Expected CannotAdvancePhaseException for player who left (trade phase).');
             } catch (CannotAdvancePhaseException $exception) {
-                $this->assertNotEmpty($exception->getMessage());
+                $this->assertSame(CannotAdvancePhaseException::playerAlreadyFinished()->getMessage(), $exception->getMessage());
             }
         }
 
@@ -150,7 +150,7 @@ class PvpConcurrencyAndE2eTest extends TestCase
             $advanceAction->execute($gameInRoll, $leavingUser);
             $this->fail('Expected CannotAdvancePhaseException for player who left (roll phase).');
         } catch (CannotAdvancePhaseException $exception) {
-            $this->assertNotEmpty($exception->getMessage());
+            $this->assertSame(CannotAdvancePhaseException::playerAlreadyFinished()->getMessage(), $exception->getMessage());
         }
 
         $this->assertSame($stateBeforeRejectedRoll, $gameInRoll->fresh()->state);
@@ -226,7 +226,7 @@ class PvpConcurrencyAndE2eTest extends TestCase
             $advanceAction->execute($game, $guest, ['skip' => true]);
             $this->fail('Expected CannotAdvancePhaseException for out-of-turn trade.');
         } catch (CannotAdvancePhaseException $exception) {
-            $this->assertNotEmpty($exception->getMessage());
+            $this->assertSame(CannotAdvancePhaseException::notPlayerTurn()->getMessage(), $exception->getMessage());
         }
 
         // Host skips trade so game enters Roll phase for seat 1.
@@ -238,7 +238,7 @@ class PvpConcurrencyAndE2eTest extends TestCase
             $advanceAction->execute($game, $guest);
             $this->fail('Expected CannotAdvancePhaseException for out-of-turn roll.');
         } catch (CannotAdvancePhaseException $exception) {
-            $this->assertNotEmpty($exception->getMessage());
+            $this->assertSame(CannotAdvancePhaseException::notPlayerTurn()->getMessage(), $exception->getMessage());
         }
 
         $this->assertNotSame($stateBefore, $stateInRoll);
@@ -350,6 +350,16 @@ class PvpConcurrencyAndE2eTest extends TestCase
         foreach (['join', 'start', 'trade', 'roll', 'abandon', 'win'] as $expectedType) {
             $this->assertContains($expectedType, $logTypes, "Expected log entry type '{$expectedType}' to be recorded.");
         }
+
+        $rollLogsBySeat = [];
+        foreach ($finalState->log() as $entry) {
+            if (($entry['type'] ?? null) === 'roll' && isset($entry['seat'])) {
+                $rollLogsBySeat[(int) $entry['seat']] = $entry;
+            }
+        }
+
+        $this->assertSame(DieFace::Fox->value, $rollLogsBySeat[2]['red'] ?? null);
+        $this->assertSame(DieFace::Wolf->value, $rollLogsBySeat[4]['green'] ?? null);
 
         $this->assertAnimalPoolInvariant($finalState, [1, 3, 4]);
     }
