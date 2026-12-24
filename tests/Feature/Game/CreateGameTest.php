@@ -7,7 +7,7 @@ use App\Domain\Game\Enums\Animal;
 use App\Domain\Game\Enums\GameMode;
 use App\Domain\Game\Enums\GameStatus;
 use App\Domain\Game\Enums\TurnPhase;
-use App\Domain\Game\Exceptions\UnsupportedGameModeException;
+use App\Domain\Game\Strategies\AiGameStrategy;
 use App\Domain\Game\Strategies\GameModeStrategyResolver;
 use App\Domain\Game\Strategies\PvpGameStrategy;
 use App\Domain\Game\Strategies\SinglePlayerStrategy;
@@ -92,15 +92,13 @@ class CreateGameTest extends TestCase
         $this->assertSame(0, Game::query()->count());
     }
 
-    public function test_game_mode_strategy_resolver_resolves_single_and_pvp_and_throws_for_ai(): void
+    public function test_game_mode_strategy_resolver_resolves_single_pvp_and_ai(): void
     {
         $resolver = app(GameModeStrategyResolver::class);
 
         $this->assertInstanceOf(SinglePlayerStrategy::class, $resolver->resolve(GameMode::Single));
         $this->assertInstanceOf(PvpGameStrategy::class, $resolver->resolve(GameMode::Pvp));
-
-        $this->expectException(UnsupportedGameModeException::class);
-        $resolver->resolve(GameMode::Ai);
+        $this->assertInstanceOf(AiGameStrategy::class, $resolver->resolve(GameMode::Ai));
     }
 
     public function test_participant_can_view_game_page_and_non_participant_gets_403(): void

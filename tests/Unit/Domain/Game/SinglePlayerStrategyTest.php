@@ -8,7 +8,7 @@ use App\Domain\Game\Enums\GameMode;
 use App\Domain\Game\Enums\GameResult;
 use App\Domain\Game\Enums\GameStatus;
 use App\Domain\Game\Enums\TurnPhase;
-use App\Domain\Game\Exceptions\UnsupportedGameModeException;
+use App\Domain\Game\Strategies\AiGameStrategy;
 use App\Domain\Game\Strategies\GameModeStrategyResolver;
 use App\Domain\Game\Strategies\PvpGameStrategy;
 use App\Domain\Game\Strategies\SinglePlayerStrategy;
@@ -122,14 +122,12 @@ class SinglePlayerStrategyTest extends TestCase
         $this->assertEquals($state->toArray(), $freshGame->state);
     }
 
-    public function test_resolver_returns_supported_strategies_and_throws_for_ai_mode(): void
+    public function test_resolver_returns_supported_strategies_including_ai_mode(): void
     {
         $resolver = app(GameModeStrategyResolver::class);
 
         $this->assertInstanceOf(SinglePlayerStrategy::class, $resolver->resolve(GameMode::Single));
         $this->assertInstanceOf(PvpGameStrategy::class, $resolver->resolve(GameMode::Pvp));
-
-        $this->expectException(UnsupportedGameModeException::class);
-        $resolver->resolve(GameMode::Ai);
+        $this->assertInstanceOf(AiGameStrategy::class, $resolver->resolve(GameMode::Ai));
     }
 }

@@ -17,9 +17,11 @@ class GameModeStrategyResolver
     public function __construct(
         SinglePlayerStrategy $singlePlayerStrategy,
         PvpGameStrategy $pvpGameStrategy,
+        AiGameStrategy $aiGameStrategy,
     ) {
         $this->register($singlePlayerStrategy);
         $this->register($pvpGameStrategy);
+        $this->register($aiGameStrategy);
     }
 
     /**
