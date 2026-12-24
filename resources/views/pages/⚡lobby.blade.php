@@ -213,23 +213,19 @@ new #[Title('Lobby gier')] class extends Component {
                     </div>
                 </label>
 
-                <label class="flex cursor-not-allowed items-start gap-3 rounded-xl border border-zinc-200 p-4 opacity-60 dark:border-zinc-700">
+                <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-zinc-200 p-4 has-[:checked]:border-zinc-900 has-[:checked]:bg-zinc-50 dark:border-zinc-700 dark:has-[:checked]:border-white dark:has-[:checked]:bg-zinc-900">
                     <input
                         type="radio"
                         name="mode"
                         value="{{ GameMode::Ai->value }}"
-                        disabled
                         class="mt-1"
                         data-test="mode-ai"
                     />
-                    <div class="flex flex-1 items-center justify-between gap-2">
-                        <div class="flex flex-col gap-1">
-                            <span class="text-sm font-medium">{{ GameMode::Ai->label() }}</span>
-                            <span class="text-xs text-zinc-500 dark:text-zinc-400">
-                                Rozgrywka przeciwko automatycznemu graczowi.
-                            </span>
-                        </div>
-                        <flux:badge size="sm">Wkrótce</flux:badge>
+                    <div class="flex flex-1 flex-col gap-1">
+                        <span class="text-sm font-medium">{{ GameMode::Ai->label() }}</span>
+                        <span class="text-xs text-zinc-500 dark:text-zinc-400">
+                            Rozgrywka przeciwko prostemu botowi (1v1).
+                        </span>
                     </div>
                 </label>
 

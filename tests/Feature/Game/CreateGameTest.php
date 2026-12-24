@@ -50,19 +50,46 @@ class CreateGameTest extends TestCase
         $response->assertRedirect(route('games.show', $game));
     }
 
-    public function test_direct_http_request_with_ai_mode_is_rejected_with_422(): void
+    public function test_authenticated_user_can_create_ai_game_via_post(): void
     {
         $user = User::factory()->create();
 
-        $response = $this->actingAs($user)->postJson(route('games.store'), [
+        $response = $this->actingAs($user)->post(route('games.store'), [
             'mode' => GameMode::Ai->value,
         ]);
 
-        $response->assertStatus(422)
-            ->assertJsonValidationErrors(['mode']);
+        $game = Game::query()->first();
 
-        $this->assertSame(0, Game::query()->count());
-        $this->assertSame(0, GamePlayer::query()->count());
+        $this->assertNotNull($game);
+        $this->assertSame(GameMode::Ai, $game->mode);
+        $this->assertSame(GameStatus::InProgress, $game->status);
+        $this->assertSame(TurnPhase::Trade, $game->phase);
+        $this->assertSame(1, $game->turn_count);
+        $this->assertSame(1, $game->current_seat);
+
+        $state = GameState::fromArray($game->state ?? []);
+        $this->assertSame(58, $state->bankCount(Animal::Rabbit));
+        $this->assertSame(1, $state->herdCount(1, Animal::Rabbit));
+        $this->assertSame(1, $state->herdCount(2, Animal::Rabbit));
+
+        $players = GamePlayer::query()
+            ->where('game_id', $game->id)
+            ->orderBy('seat')
+            ->get();
+
+        $this->assertCount(2, $players);
+
+        $this->assertSame(1, $players[0]->seat);
+        $this->assertSame($user->id, $players[0]->user_id);
+        $this->assertFalse($players[0]->is_ai);
+        $this->assertNull($players[0]->result);
+
+        $this->assertSame(2, $players[1]->seat);
+        $this->assertNull($players[1]->user_id);
+        $this->assertTrue($players[1]->is_ai);
+        $this->assertNull($players[1]->result);
+
+        $response->assertRedirect(route('games.show', $game));
     }
 
     public function test_missing_or_invalid_mode_is_rejected_with_422(): void
