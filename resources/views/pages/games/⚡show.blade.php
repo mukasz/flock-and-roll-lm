@@ -2,6 +2,7 @@
 
 use App\Domain\Game\Actions\AbandonGameAction;
 use App\Domain\Game\Actions\AdvancePhaseAction;
+use App\Domain\Game\Actions\RunBotTurnAction;
 use App\Domain\Game\Actions\StartGameAction;
 use App\Domain\Game\DTO\GameState;
 use App\Domain\Game\Enums\Animal;
@@ -35,7 +36,7 @@ new #[Title('Plansza gry')] class extends Component {
     /**
      * Authorize the authenticated participant and bind the game.
      */
-    public function mount(Game $game): void
+    public function mount(Game $game, RunBotTurnAction $botTurnAction): void
     {
         $player = $game->players()
             ->where('user_id', Auth::id())
@@ -45,6 +46,14 @@ new #[Title('Plansza gry')] class extends Component {
 
         $this->game = $game;
         $this->currentPlayer = $player;
+
+        if (
+            $this->game->mode === GameMode::Ai
+            && $this->game->status === GameStatus::InProgress
+            && $this->game->current_seat !== $this->currentPlayer->seat
+        ) {
+            $this->runBotTurnIfNeeded($this->authenticatedUser(), $botTurnAction);
+        }
     }
 
     /**
@@ -170,6 +179,10 @@ new #[Title('Plansza gry')] class extends Component {
      */
     public function playerDisplayName(GamePlayer $player): string
     {
+        if ($player->is_ai) {
+            return "Bot {$player->seat}";
+        }
+
         return $player->user?->name ?? "Miejsce {$player->seat}";
     }
 
@@ -230,11 +243,11 @@ new #[Title('Plansza gry')] class extends Component {
     }
 
     /**
-     * Determine whether this game has finished in a supported mode (Single or PvP).
+     * Determine whether this game has finished in a supported mode (Single, AI, or PvP).
      */
     public function hasGameFinished(): bool
     {
-        return in_array($this->game->mode, [GameMode::Single, GameMode::Pvp], true)
+        return in_array($this->game->mode, [GameMode::Single, GameMode::Ai, GameMode::Pvp], true)
             && $this->game->status === GameStatus::Finished;
     }
 
@@ -440,12 +453,13 @@ new #[Title('Plansza gry')] class extends Component {
     /**
      * Execute the dice roll phase for the active player.
      */
-    public function roll(AdvancePhaseAction $action): void
+    public function roll(AdvancePhaseAction $action, RunBotTurnAction $botTurnAction): void
     {
         $this->actionError = null;
         $user = $this->authenticatedUser();
 
         $this->executeAdvancePhase($action, $user);
+        $this->runBotTurnIfNeeded($user, $botTurnAction);
     }
 
     /**
@@ -483,6 +497,19 @@ new #[Title('Plansza gry')] class extends Component {
             $this->actionError = $exception->getMessage();
         }
 
+        $this->refreshGameState();
+    }
+
+    /**
+     * Trigger the synchronous bot turn when an AI game is still in progress.
+     */
+    private function runBotTurnIfNeeded(User $user, RunBotTurnAction $botTurnAction): void
+    {
+        if ($this->game->mode !== GameMode::Ai || $this->game->status !== GameStatus::InProgress) {
+            return;
+        }
+
+        $botTurnAction->execute($this->game, $user);
         $this->refreshGameState();
     }
 
