@@ -459,7 +459,10 @@ new #[Title('Plansza gry')] class extends Component {
         $user = $this->authenticatedUser();
 
         $this->executeAdvancePhase($action, $user);
-        $this->runBotTurnIfNeeded($user, $botTurnAction);
+
+        if ($this->actionError === null) {
+            $this->runBotTurnIfNeeded($user, $botTurnAction);
+        }
     }
 
     /**

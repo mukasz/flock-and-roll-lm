@@ -221,6 +221,34 @@ class AiGameLoopTest extends TestCase
         $this->assertSame(2, $freshState->herdCount(2, Animal::Rabbit));
     }
 
+    public function test_roll_error_does_not_trigger_bot_turn(): void
+    {
+        $this->bindRollSequence([
+            ['green' => DieFace::Rabbit, 'red' => DieFace::Rabbit],
+        ]);
+
+        ['game' => $game, 'user' => $user] = $this->createAiGame(currentSeat: 1, phase: TurnPhase::Roll, turnCount: 1);
+
+        $this->actingAs($user);
+
+        $component = Livewire::test('pages::games.show', ['game' => $game]);
+
+        // Simulate the turn switching to the bot before a stale roll request arrives.
+        $game->update([
+            'current_seat' => 2,
+            'phase' => TurnPhase::Trade,
+        ]);
+
+        $component->call('roll')
+            ->assertSet('actionError', fn (?string $error): bool => is_string($error) && $error !== '');
+
+        $freshGame = $game->fresh();
+        $this->assertSame(2, $freshGame->current_seat);
+        $this->assertSame(TurnPhase::Trade, $freshGame->phase);
+        $this->assertSame(1, $freshGame->turn_count);
+        $this->assertNull($freshGame->state['last_roll'] ?? null);
+    }
+
     public function test_non_participant_gets_403_and_guest_redirects_to_login_on_ai_game(): void
     {
         ['game' => $game] = $this->createAiGame();
