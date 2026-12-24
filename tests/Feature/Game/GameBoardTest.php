@@ -128,10 +128,21 @@ class GameBoardTest extends TestCase
 
         $this->assertSame(TurnPhase::Trade, $game->fresh()->phase);
 
-        // Valid downgrade trade: 1 cow -> 2 pigs + 1 sheep + 6 rabbits
+        // Disallowed mixed downgrade trade keeps phase and sets actionError
         Livewire::actingAs($user)
             ->test('pages::games.show', ['game' => $game])
             ->call('submitTrade', ['cow' => 1], ['pig' => 2, 'sheep' => 1, 'rabbit' => 6])
+            ->assertSee('game-error-alert')
+            ->assertSee('Rozmienienie w dół');
+
+        $game->refresh();
+        $this->assertSame(TurnPhase::Trade, $game->phase);
+        $this->assertEquals($state->toArray(), $game->state);
+
+        // Valid single-step downgrade trade: 1 cow -> 3 pigs
+        Livewire::actingAs($user)
+            ->test('pages::games.show', ['game' => $game])
+            ->call('submitTrade', ['cow' => 1], ['pig' => 3])
             ->assertSet('actionError', null)
             ->assertSee('roll-dice-button');
 
@@ -140,9 +151,19 @@ class GameBoardTest extends TestCase
 
         $this->assertSame(TurnPhase::Roll, $game->phase);
         $this->assertSame(0, $updated->herdCount(1, Animal::Cow));
-        $this->assertSame(2, $updated->herdCount(1, Animal::Pig));
-        $this->assertSame(1, $updated->herdCount(1, Animal::Sheep));
-        $this->assertSame(7, $updated->herdCount(1, Animal::Rabbit));
+        $this->assertSame(3, $updated->herdCount(1, Animal::Pig));
+        $this->assertSame(1, $updated->herdCount(1, Animal::Rabbit));
+    }
+
+    public function test_board_renders_downgrade_rules_metadata_and_warning_element(): void
+    {
+        [$user, $game] = $this->createGameForUser(GameState::initial([1]));
+
+        $this->actingAs($user)
+            ->get(route('games.show', $game))
+            ->assertOk()
+            ->assertSee('downgradeRules:', escape: false)
+            ->assertSee('data-test="invalid-downgrade-warning"', escape: false);
     }
 
     public function test_board_executes_skip_trade_and_roll_via_livewire(): void

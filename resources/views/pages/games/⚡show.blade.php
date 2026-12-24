@@ -643,6 +643,42 @@ new #[Title('Plansza gry')] class extends Component {
 
         return $counts;
     }
+
+    /**
+     * Build single-step downgrade rules for farm animals for Alpine.js trade validation.
+     *
+     * @return array<string, array{animal: string, count: int}>
+     */
+    public function animalDowngradeRules(): array
+    {
+        $rules = [];
+
+        foreach (Animal::cases() as $animal) {
+            $target = $animal->downgradeTarget();
+
+            if ($target !== null) {
+                $rules[$animal->value] = [
+                    'animal' => $target['animal']->value,
+                    'count' => $target['count'],
+                ];
+            }
+        }
+
+        return $rules;
+    }
+
+    /**
+     * Build guard dog animal keys excluded from the single-step downgrade rule.
+     *
+     * @return list<string>
+     */
+    public function guardDogValues(): array
+    {
+        return array_map(
+            fn (Animal $dog): string => $dog->value,
+            Animal::guardDogs(),
+        );
+    }
 }; ?>
 
 @php
@@ -1208,12 +1244,18 @@ new #[Title('Plansza gry')] class extends Component {
                         receive: @js($this->emptyTradeMap()),
                         values: @js($this->animalRabbitValues()),
                         labels: @js($this->animalLabels()),
+                        downgradeRules: @js($this->animalDowngradeRules()),
+                        guardDogs: @js($this->guardDogValues()),
                         herdLimits: @js($herdLimits),
                         bankLimits: @js($bankLimits),
-                        formatSide(map) {
-                            const parts = Object.entries(map)
+                        activeEntries(map) {
+                            return Object.entries(map)
                                 .filter(([, qty]) => Number(qty) > 0)
-                                .map(([key, qty]) => `${Number(qty)}× ${this.labels[key] ?? key}`);
+                                .map(([key, qty]) => [key, Number(qty)]);
+                        },
+                        formatSide(map) {
+                            const parts = this.activeEntries(map)
+                                .map(([key, qty]) => `${qty}× ${this.labels[key] ?? key}`);
                             return parts.length > 0 ? parts.join(', ') : 'brak';
                         },
                         totalFor(map) {
@@ -1228,10 +1270,57 @@ new #[Title('Plansza gry')] class extends Component {
                         hasOverlap() {
                             return Object.keys(this.give).some((k) => this.give[k] > 0 && this.receive[k] > 0);
                         },
+                        involvesGuardDog() {
+                            const keys = [
+                                ...this.activeEntries(this.give).map(([key]) => key),
+                                ...this.activeEntries(this.receive).map(([key]) => key),
+                            ];
+                            return keys.some((key) => this.guardDogs.includes(key));
+                        },
+                        maxValue(map) {
+                            return this.activeEntries(map).reduce(
+                                (max, [key]) => Math.max(max, this.values[key] ?? 0),
+                                0,
+                            );
+                        },
+                        isValidDowngrade() {
+                            const giveEntries = this.activeEntries(this.give);
+                            const receiveEntries = this.activeEntries(this.receive);
+
+                            if (giveEntries.length === 0 || receiveEntries.length === 0) {
+                                return true;
+                            }
+
+                            if (this.involvesGuardDog()) {
+                                return true;
+                            }
+
+                            if (this.maxValue(this.give) <= this.maxValue(this.receive)) {
+                                return true;
+                            }
+
+                            if (giveEntries.length !== 1 || receiveEntries.length !== 1) {
+                                return false;
+                            }
+
+                            const [giveKey, giveQty] = giveEntries[0];
+                            const [receiveKey, receiveQty] = receiveEntries[0];
+                            const target = this.downgradeRules[giveKey] ?? null;
+
+                            return giveQty === 1
+                                && target !== null
+                                && target.animal === receiveKey
+                                && target.count === receiveQty;
+                        },
+                        hasInvalidDowngrade() {
+                            const g = this.giveTotal();
+                            const r = this.receiveTotal();
+                            return g > 0 && r > 0 && g === r && ! this.hasOverlap() && ! this.isValidDowngrade();
+                        },
                         canSubmit() {
                             const g = this.giveTotal();
                             const r = this.receiveTotal();
-                            return g > 0 && r > 0 && g === r && ! this.hasOverlap();
+                            return g > 0 && r > 0 && g === r && ! this.hasOverlap() && this.isValidDowngrade();
                         },
                         increment(side, key) {
                             const limit = side === 'give' ? (this.herdLimits[key] ?? 0) : (this.bankLimits[key] ?? 0);
@@ -1383,6 +1472,9 @@ new #[Title('Plansza gry')] class extends Component {
                                 </div>
                                 <span x-show="hasOverlap()" x-cloak class="font-semibold text-red-600 dark:text-red-400">
                                     Nie możesz wymieniać tego samego gatunku.
+                                </span>
+                                <span x-show="hasInvalidDowngrade()" x-cloak class="font-semibold text-red-600 dark:text-red-400" data-test="invalid-downgrade-warning">
+                                    Rozmienienie w dół jest dozwolone tylko o jeden poziom dla 1 szt. (np. 1× Koń → 2× Krowa, 1× Krowa → 3× Świnia, 1× Świnia → 2× Owca, 1× Owca → 6× Królik).
                                 </span>
                             </div>
 

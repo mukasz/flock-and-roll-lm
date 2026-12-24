@@ -107,6 +107,7 @@ class TradeService
 
             $this->assertNoOverlap($normalizedGive, $normalizedReceive);
             $this->assertBalanced($normalizedGive, $normalizedReceive);
+            $this->assertValidDowngrade($normalizedGive, $normalizedReceive);
 
             $state = GameState::fromArray($lockedGame->state ?? []);
             $seat = $lockedPlayer->seat;
@@ -317,6 +318,84 @@ class TradeService
         if ($givenValue !== $receivedValue) {
             throw InvalidTradeException::unbalanced($givenValue, $receivedValue);
         }
+    }
+
+    /**
+     * Restrict farm-animal downgrades to exact single-step 1-unit pairs.
+     *
+     * Guard dog trades and upgrades remain unaffected.
+     *
+     * @param  array<string, int>  $give
+     * @param  array<string, int>  $receive
+     *
+     * @throws InvalidTradeException
+     */
+    private function assertValidDowngrade(array $give, array $receive): void
+    {
+        if ($this->involvesGuardDog($give, $receive)) {
+            return;
+        }
+
+        if ($this->maxRabbitValue($give) <= $this->maxRabbitValue($receive)) {
+            return;
+        }
+
+        if (count($give) !== 1 || count($receive) !== 1) {
+            throw InvalidTradeException::invalidDowngrade();
+        }
+
+        $giveAnimalValue = array_key_first($give);
+        $receiveAnimalValue = array_key_first($receive);
+        $giveCount = $give[$giveAnimalValue];
+        $receiveCount = $receive[$receiveAnimalValue];
+
+        $target = Animal::from($giveAnimalValue)->downgradeTarget();
+
+        if (
+            $giveCount !== 1
+            || $target === null
+            || $target['animal'] !== Animal::from($receiveAnimalValue)
+            || $target['count'] !== $receiveCount
+        ) {
+            throw InvalidTradeException::invalidDowngrade();
+        }
+    }
+
+    /**
+     * Determine whether any animal on either side of the trade is a guard dog.
+     *
+     * @param  array<string, int>  $give
+     * @param  array<string, int>  $receive
+     */
+    private function involvesGuardDog(array $give, array $receive): bool
+    {
+        foreach (array_merge(array_keys($give), array_keys($receive)) as $animalValue) {
+            if (Animal::from($animalValue)->isGuardDog()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Return the highest single-unit rabbit value among the given animals.
+     *
+     * @param  array<string, int>  $items
+     */
+    private function maxRabbitValue(array $items): int
+    {
+        $max = 0;
+
+        foreach (array_keys($items) as $animalValue) {
+            $value = Animal::from($animalValue)->rabbitValue();
+
+            if ($value > $max) {
+                $max = $value;
+            }
+        }
+
+        return $max;
     }
 
     /**
