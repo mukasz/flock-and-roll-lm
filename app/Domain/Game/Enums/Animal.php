@@ -82,6 +82,22 @@ enum Animal: string
     }
 
     /**
+     * Get the single-step downgrade rule for farm animals (1x self -> count x target).
+     *
+     * @return array{animal: self, count: int}|null
+     */
+    public function downgradeTarget(): ?array
+    {
+        return match ($this) {
+            self::Horse => ['animal' => self::Cow, 'count' => 2],
+            self::Cow => ['animal' => self::Pig, 'count' => 3],
+            self::Pig => ['animal' => self::Sheep, 'count' => 2],
+            self::Sheep => ['animal' => self::Rabbit, 'count' => 6],
+            self::Rabbit, self::SmallDog, self::BigDog => null,
+        };
+    }
+
+    /**
      * Get the Polish display label for the animal.
      */
     public function label(): string

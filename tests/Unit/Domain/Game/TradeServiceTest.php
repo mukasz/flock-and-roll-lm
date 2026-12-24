@@ -71,31 +71,167 @@ class TradeServiceTest extends TestCase
         }
     }
 
-    public function test_downgrade_trade_splits_higher_animal_into_multiple_lower_animals(): void
+    public function test_single_step_downgrade_trade_accepts_only_canonical_farm_pairs(): void
     {
-        [$game, $player] = $this->createGameWithHerd(['cow' => 1]);
+        $cases = [
+            [['horse' => 1], ['cow' => 2], ['horse' => 1]],
+            [['cow' => 1], ['pig' => 3], ['cow' => 1]],
+            [['pig' => 1], ['sheep' => 2], ['pig' => 1]],
+            [['sheep' => 1], ['rabbit' => 6], ['sheep' => 1]],
+        ];
 
-        $result = $this->service->trade(
-            $game,
-            $player,
-            ['cow' => 1],
-            ['pig' => 2, 'sheep' => 1, 'rabbit' => 6],
-        );
+        foreach ($cases as [$give, $receive, $startingHerd]) {
+            [$game, $player] = $this->createGameWithHerd($startingHerd);
 
-        $game->refresh();
-        $state = GameState::fromArray($game->state ?? []);
+            $result = $this->service->trade($game, $player, $give, $receive);
 
-        $this->assertFalse($result['skipped']);
-        $this->assertSame(TurnPhase::Roll, $game->phase);
-        $this->assertSame(0, $state->herdCount(1, Animal::Cow));
-        $this->assertSame(2, $state->herdCount(1, Animal::Pig));
-        $this->assertSame(1, $state->herdCount(1, Animal::Sheep));
-        $this->assertSame(6, $state->herdCount(1, Animal::Rabbit));
-        $this->assertSame(Animal::Cow->bankLimit(), $state->bankCount(Animal::Cow));
-        $this->assertSame(Animal::Pig->bankLimit() - 2, $state->bankCount(Animal::Pig));
-        $this->assertSame(Animal::Sheep->bankLimit() - 1, $state->bankCount(Animal::Sheep));
-        $this->assertSame(Animal::Rabbit->bankLimit() - 6, $state->bankCount(Animal::Rabbit));
-        $this->assertPoolInvariants($state);
+            $game->refresh();
+            $state = GameState::fromArray($game->state ?? []);
+
+            $this->assertFalse($result['skipped']);
+            $this->assertSame($give, $result['give']);
+            $this->assertSame($receive, $result['receive']);
+            $this->assertSame(TurnPhase::Roll, $game->phase);
+
+            foreach ($give as $animalValue => $amount) {
+                $animal = Animal::from($animalValue);
+                $this->assertSame(0, $state->herdCount(1, $animal));
+                $this->assertSame($animal->bankLimit(), $state->bankCount($animal));
+            }
+
+            foreach ($receive as $animalValue => $amount) {
+                $animal = Animal::from($animalValue);
+                $this->assertSame($amount, $state->herdCount(1, $animal));
+                $this->assertSame($animal->bankLimit() - $amount, $state->bankCount($animal));
+            }
+
+            $this->assertPoolInvariants($state);
+        }
+    }
+
+    public function test_downgrade_trade_rejects_skipped_levels(): void
+    {
+        $cases = [
+            [['cow' => 1], ['sheep' => 6], ['cow' => 1]],
+            [['cow' => 1], ['rabbit' => 36], ['cow' => 1]],
+            [['horse' => 1], ['pig' => 6], ['horse' => 1]],
+            [['pig' => 1], ['rabbit' => 12], ['pig' => 1]],
+        ];
+
+        foreach ($cases as [$give, $receive, $startingHerd]) {
+            [$game, $player] = $this->createGameWithHerd($startingHerd);
+            $beforeState = $game->fresh()->state;
+
+            try {
+                $this->service->trade($game, $player, $give, $receive);
+                $this->fail('Expected InvalidTradeException for skipped-level downgrade.');
+            } catch (InvalidTradeException $exception) {
+                $this->assertStringContainsString('Rozmienienie w dół', $exception->getMessage());
+                $game->refresh();
+                $this->assertSame(TurnPhase::Trade, $game->phase);
+                $this->assertSame($beforeState, $game->state);
+            }
+        }
+    }
+
+    public function test_downgrade_trade_rejects_mixed_lower_species(): void
+    {
+        $cases = [
+            [['cow' => 1], ['pig' => 2, 'sheep' => 1, 'rabbit' => 6], ['cow' => 1]],
+            [['horse' => 1], ['cow' => 1, 'pig' => 3], ['horse' => 1]],
+        ];
+
+        foreach ($cases as [$give, $receive, $startingHerd]) {
+            [$game, $player] = $this->createGameWithHerd($startingHerd);
+            $beforeState = $game->fresh()->state;
+
+            try {
+                $this->service->trade($game, $player, $give, $receive);
+                $this->fail('Expected InvalidTradeException for mixed-species downgrade.');
+            } catch (InvalidTradeException $exception) {
+                $this->assertStringContainsString('Rozmienienie w dół', $exception->getMessage());
+                $game->refresh();
+                $this->assertSame(TurnPhase::Trade, $game->phase);
+                $this->assertSame($beforeState, $game->state);
+            }
+        }
+    }
+
+    public function test_downgrade_trade_rejects_multiple_units(): void
+    {
+        $cases = [
+            [['cow' => 2], ['pig' => 6], ['cow' => 2]],
+            [['sheep' => 2], ['rabbit' => 12], ['sheep' => 2]],
+            [['cow' => 1, 'rabbit' => 6], ['pig' => 3, 'sheep' => 1], ['cow' => 1, 'rabbit' => 6]],
+        ];
+
+        foreach ($cases as [$give, $receive, $startingHerd]) {
+            [$game, $player] = $this->createGameWithHerd($startingHerd);
+            $beforeState = $game->fresh()->state;
+
+            try {
+                $this->service->trade($game, $player, $give, $receive);
+                $this->fail('Expected InvalidTradeException for multi-unit downgrade.');
+            } catch (InvalidTradeException $exception) {
+                $this->assertStringContainsString('Rozmienienie w dół', $exception->getMessage());
+                $game->refresh();
+                $this->assertSame(TurnPhase::Trade, $game->phase);
+                $this->assertSame($beforeState, $game->state);
+            }
+        }
+    }
+
+    public function test_multi_unit_and_mixed_upgrade_trades_remain_allowed(): void
+    {
+        $cases = [
+            [['pig' => 2, 'sheep' => 1, 'rabbit' => 6], ['cow' => 1], ['pig' => 2, 'sheep' => 1, 'rabbit' => 6]],
+            [['rabbit' => 12], ['sheep' => 2], ['rabbit' => 12]],
+        ];
+
+        foreach ($cases as [$give, $receive, $startingHerd]) {
+            [$game, $player] = $this->createGameWithHerd($startingHerd);
+
+            $result = $this->service->trade($game, $player, $give, $receive);
+
+            $game->refresh();
+            $state = GameState::fromArray($game->state ?? []);
+
+            $this->assertFalse($result['skipped']);
+            $this->assertSame(TurnPhase::Roll, $game->phase);
+            $this->assertPoolInvariants($state);
+        }
+    }
+
+    public function test_guard_dog_downgrade_remains_unchanged(): void
+    {
+        $cases = [
+            [['big_dog' => 1], ['pig' => 3], ['big_dog' => 1]],
+            [['horse' => 1], ['big_dog' => 2], ['horse' => 1]],
+        ];
+
+        foreach ($cases as [$give, $receive, $startingHerd]) {
+            [$game, $player] = $this->createGameWithHerd($startingHerd);
+
+            $result = $this->service->trade($game, $player, $give, $receive);
+
+            $game->refresh();
+            $state = GameState::fromArray($game->state ?? []);
+
+            $this->assertFalse($result['skipped']);
+            $this->assertSame(TurnPhase::Roll, $game->phase);
+            $this->assertPoolInvariants($state);
+        }
+    }
+
+    public function test_quick_trades_do_not_contain_downgrade_offers(): void
+    {
+        foreach (TradeService::QUICK_TRADES as $offer) {
+            $this->assertLessThanOrEqual(
+                $offer['receive']->rabbitValue(),
+                $offer['give']->rabbitValue(),
+                "Quick trade {$offer['id']} must not be a downgrade offer.",
+            );
+        }
     }
 
     public function test_skip_trade_leaves_herd_and_bank_unchanged_logs_event_and_advances_phase(): void

@@ -71,4 +71,16 @@ class AnimalTest extends TestCase
             $this->assertTrue($dog->isGuardDog());
         }
     }
+
+    public function test_downgrade_target_returns_single_step_farm_animal_rules(): void
+    {
+        $this->assertSame(['animal' => Animal::Cow, 'count' => 2], Animal::Horse->downgradeTarget());
+        $this->assertSame(['animal' => Animal::Pig, 'count' => 3], Animal::Cow->downgradeTarget());
+        $this->assertSame(['animal' => Animal::Sheep, 'count' => 2], Animal::Pig->downgradeTarget());
+        $this->assertSame(['animal' => Animal::Rabbit, 'count' => 6], Animal::Sheep->downgradeTarget());
+
+        $this->assertNull(Animal::Rabbit->downgradeTarget());
+        $this->assertNull(Animal::SmallDog->downgradeTarget());
+        $this->assertNull(Animal::BigDog->downgradeTarget());
+    }
 }

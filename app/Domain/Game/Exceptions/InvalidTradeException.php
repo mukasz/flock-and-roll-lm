@@ -58,4 +58,14 @@ class InvalidTradeException extends DomainException
             "Nierówny bilans wymiany w królikach: oddawane {$givenValue}, otrzymywane {$receivedValue}."
         );
     }
+
+    /**
+     * Create an exception when a farm animal downgrade is not a single-step 1-unit exchange.
+     */
+    public static function invalidDowngrade(): self
+    {
+        return new self(
+            'Rozmienienie w dół jest dozwolone tylko o jeden poziom dla 1 szt.: 1× Koń → 2× Krowa, 1× Krowa → 3× Świnia, 1× Świnia → 2× Owca lub 1× Owca → 6× Królik.'
+        );
+    }
 }
